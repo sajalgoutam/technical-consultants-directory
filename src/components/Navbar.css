@@ -1,64 +1,154 @@
 
+/* Navbar */
 .navbar {
   width: 100%;
-  min-height: 78px;
-  padding: 15px 7%;
+  min-height: 82px;
+  padding: 0 7%;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  background: #0B1F3A;
-  color: white;
+  justify-content: space-between;
+  gap: 25px;
+  background: #ffffff;
+  border-bottom: 1px solid #e5eaf2;
+  box-shadow: 0 4px 18px rgba(11, 31, 58, 0.06);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
 }
 
+/* Logo */
 .logo {
-  color: white;
-  font-size: 25px;
-  font-weight: bold;
+  color: #0b1f3a;
+  font-size: 27px;
+  font-weight: 800;
   text-decoration: none;
+  letter-spacing: -1px;
+  white-space: nowrap;
 }
 
 .logo span {
-  color: #A9C7F5;
+  color: #2563eb;
 }
 
+/* Navigation Links */
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 30px;
+  gap: 32px;
   list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .nav-links a {
-  color: white;
+  color: #475569;
   text-decoration: none;
-  font-size: 15px;
-  transition: 0.3s;
+  font-size: 14px;
+  font-weight: 600;
+  transition: color 0.3s ease;
+  position: relative;
 }
 
 .nav-links a:hover {
-  color: #A9C7F5;
+  color: #2563eb;
 }
 
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -7px;
+  width: 0;
+  height: 2px;
+  background: #2563eb;
+  transition: width 0.3s ease;
+}
+
+.nav-links a:hover::after {
+  width: 100%;
+}
+
+/* Navbar Buttons */
 .nav-buttons {
   display: flex;
+  align-items: center;
   gap: 12px;
 }
 
-.nav-buttons button {
-  padding: 11px 20px;
-  border-radius: 6px;
+.login-btn,
+.register-btn {
+  padding: 11px 21px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  font-weight: 600;
+  transition: all 0.3s ease;
 }
 
 .login-btn {
   background: transparent;
-  color: white;
-  border: 1px solid white;
+  color: #0b1f3a;
+  border: 1px solid #cbd5e1;
+}
+
+.login-btn:hover {
+  border-color: #2563eb;
+  color: #2563eb;
 }
 
 .register-btn {
-  background: white;
-  color: #0B1F3A;
-  border: 1px solid white;
+  background: #0b1f3a;
+  color: #ffffff;
+  border: 1px solid #0b1f3a;
+}
+
+.register-btn:hover {
+  background: #2563eb;
+  border-color: #2563eb;
+  transform: translateY(-2px);
+}
+
+/* Responsive Navbar */
+@media (max-width: 900px) {
+  .navbar {
+    padding: 18px 5%;
+    flex-wrap: wrap;
+  }
+
+  .nav-links {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 20px;
+  }
+}
+
+@media (max-width: 550px) {
+  .navbar {
+    justify-content: center;
+    gap: 16px;
+  }
+
+  .logo {
+    font-size: 24px;
+  }
+
+  .nav-links {
+    gap: 15px;
+  }
+
+  .nav-links a {
+    font-size: 12px;
+  }
+
+  .nav-buttons {
+    gap: 8px;
+  }
+
+  .login-btn,
+  .register-btn {
+    padding: 9px 13px;
+    font-size: 12px;
+  }
 }

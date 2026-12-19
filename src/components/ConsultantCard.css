@@ -1,0 +1,392 @@
+
+.consultant-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 24px;
+  margin-bottom: 22px;
+  box-shadow: 0 5px 18px rgba(11, 31, 58, 0.06);
+  transition: 0.3s ease;
+}
+
+.consultant-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 14px 30px rgba(11, 31, 58, 0.12);
+  border-color: #93b4e8;
+}
+
+.consultant-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 25px;
+  margin-bottom: 20px;
+}
+
+.consultant-info {
+  flex: 1;
+}
+
+.consultant-info h3 {
+  color: #0b1f3a;
+  font-size: 21px;
+  margin: 12px 0 6px;
+}
+
+.consultant-info p {
+  color: #475569;
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+
+.consultant-location {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.consultant-photo-box {
+  width: 145px;
+  height: 145px;
+  flex-shrink: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eaf2ff;
+  border: 3px solid #dbeafe;
+}
+
+.consultant-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.plan-badge {
+  display: inline-block;
+  background: #eaf2ff;
+  color: #1d4ed8;
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.consultant-rating {
+  color: #475569;
+  font-size: 14px;
+  margin-bottom: 16px;
+}
+
+.consultant-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.consultant-skills span {
+  background: #f1f5f9;
+  color: #334155;
+  padding: 8px 13px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.consultant-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 17px;
+}
+
+.consultant-bottom strong {
+  color: #0b1f3a;
+  font-size: 21px;
+}
+
+.consultant-bottom button {
+  background: #0b1f3a;
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 9px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.consultant-bottom button:hover {
+  background: #2563eb;
+}
+
+@media (max-width: 600px) {
+  .consultant-top {
+    gap: 12px;
+  }
+
+  .consultant-photo-box {
+    width: 105px;
+    height: 115px;
+  }
+
+  .consultant-info h3 {
+    font-size: 17px;
+  }
+
+  .consultant-bottom button {
+    padding: 10px 12px;
+  }
+}
+
+
+
+/* Animated consultant card background */
+
+.consultant-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    135deg,
+    #ffffff,
+    #f0f6ff,
+    #ffffff,
+    #eaf2ff
+  );
+  background-size: 300% 300%;
+  animation: cardGradient 9s ease infinite;
+}
+
+/* Soft animated light effect */
+
+.consultant-card::before {
+  content: "";
+  position: absolute;
+  width: 230px;
+  height: 230px;
+  top: -100px;
+  left: -70px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(37, 99, 235, 0.16),
+    transparent 70%
+  );
+  filter: blur(12px);
+  animation: floatingGlow 7s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Keep card content above background */
+
+.consultant-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Gradient movement */
+
+@keyframes cardGradient {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Floating light animation */
+
+@keyframes floatingGlow {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+
+  100% {
+    transform: translate(160px, 100px) scale(1.4);
+  }
+}
+
+/* Respect reduced-motion preference */
+
+@media (prefers-reduced-motion: reduce) {
+  .consultant-card,
+  .consultant-card::before {
+    animation: none;
+  }
+}
+
+
+
+/* Animated photo border */
+
+.consultant-photo-box {
+  position: relative;
+  padding: 3px;
+  border-radius: 18px;
+  background: linear-gradient(
+    135deg,
+    #2563eb,
+    #93c5fd,
+    #0b1f3a,
+    #60a5fa
+  );
+  background-size: 300% 300%;
+  animation: photoBorderGlow 4s ease infinite;
+  box-shadow: 0 0 15px rgba(37, 99, 235, 0.2);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.consultant-photo-box:hover {
+  transform: scale(1.06);
+  box-shadow: 0 0 25px rgba(37, 99, 235, 0.4);
+}
+
+.consultant-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 15px;
+  object-fit: cover;
+}
+
+/* Membership badge animation */
+
+.plan-badge {
+  animation: badgeGlow 3s ease-in-out infinite;
+  box-shadow: 0 0 10px rgba(37, 99, 235, 0.12);
+  transition: transform 0.3s ease;
+}
+
+.plan-badge:hover {
+  transform: translateY(-3px);
+}
+
+/* Animations */
+
+@keyframes photoBorderGlow {
+  0% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes badgeGlow {
+  0%, 100% {
+    box-shadow: 0 0 5px rgba(37, 99, 235, 0.1);
+  }
+
+  50% {
+    box-shadow: 0 0 14px rgba(37, 99, 235, 0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .consultant-photo-box,
+  .plan-badge {
+    animation: none;
+    transition: none;
+  }
+}
+
+
+
+/* Premium card hover effect */
+
+.consultant-card {
+  transition:
+    transform 0.35s ease,
+    box-shadow 0.35s ease,
+    border-color 0.35s ease;
+}
+
+.consultant-card:hover {
+  transform: translateY(-7px);
+  border-color: #60a5fa;
+  box-shadow: 0 18px 40px rgba(11, 31, 58, 0.15);
+}
+
+/* Moving light sweep */
+
+.consultant-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(
+    110deg,
+    transparent,
+    rgba(255, 255, 255, 0.55),
+    transparent
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.consultant-card:hover::after {
+  left: 150%;
+  transition: left 0.8s ease;
+}
+
+/* Photo zoom */
+
+.consultant-photo {
+  transition: transform 0.4s ease;
+}
+
+.consultant-photo-box:hover .consultant-photo {
+  transform: scale(1.08);
+}
+
+/* Skill hover */
+
+.consultant-skills span {
+  transition: all 0.25s ease;
+  cursor: default;
+}
+
+.consultant-skills span:hover {
+  background: #dbeafe;
+  color: #1d4ed8;
+  transform: translateY(-3px);
+}
+
+/* Button animation */
+
+.consultant-bottom button {
+  transition: all 0.3s ease;
+}
+
+.consultant-bottom button:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 16px rgba(37, 99, 235, 0.25);
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .consultant-card,
+  .consultant-card::after,
+  .consultant-photo,
+  .consultant-skills span,
+  .consultant-bottom button {
+    transition: none;
+    animation: none;
+  }
+}

@@ -1,0 +1,51 @@
+
+.filter-sidebar {
+  background: white;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 22px;
+  height: fit-content;
+}
+
+.filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 22px;
+}
+
+.filter-heading h3 {
+  color: #0b1f3a;
+  font-size: 19px;
+}
+
+.filter-heading button {
+  border: none;
+  background: none;
+  color: #2563eb;
+  cursor: pointer;
+}
+
+.filter-group {
+  border-top: 1px solid #e2e8f0;
+  padding: 20px 0;
+}
+
+.filter-group h4 {
+  color: #0b1f3a;
+  margin-bottom: 15px;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 13px 0;
+  color: #475569;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.filter-option input {
+  accent-color: #0b1f3a;
+}

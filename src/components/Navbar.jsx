@@ -1,23 +1,37 @@
 
+import { useNavigate, Link } from "react-router-dom";
 import "./Navbar.css";
 
 function Navbar() {
+  const navigate = useNavigate();
+
   return (
     <nav className="navbar">
-      <a href="/" className="logo">
+      <Link to="/" className="logo">
         Tech<span>Consult</span>
-      </a>
+      </Link>
 
       <ul className="nav-links">
-        <li><a href="/">Home</a></li>
-        <li><a href="#consultants">Find Consultants</a></li>
-        <li><a href="#plans">Membership</a></li>
-        <li><a href="#about">About Us</a></li>
+        <li><Link to="/">Home</Link></li>
+        <li><a href="/#consultants">Find Consultants</a></li>
+        <li><a href="/#plans">Membership</a></li>
+        <li><a href="/#about">About Us</a></li>
       </ul>
 
       <div className="nav-buttons">
-        <button className="login-btn">Login</button>
-        <button className="register-btn">Register</button>
+        <button
+          className="login-btn"
+          onClick={() => navigate("/login")}
+        >
+          Login
+        </button>
+
+        <button
+          className="register-btn"
+          onClick={() => navigate("/register")}
+        >
+          Register
+        </button>
       </div>
     </nav>
   );

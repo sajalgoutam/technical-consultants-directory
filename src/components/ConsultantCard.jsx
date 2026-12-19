@@ -1,0 +1,55 @@
+
+import "./ConsultantCard.css";
+
+function ConsultantCard({ consultant }) {
+  return (
+    <article className="consultant-card">
+
+      <div className="consultant-top">
+
+        <div className="consultant-info">
+          <span className="plan-badge">
+            {consultant.plan}
+          </span>
+
+          <h3>{consultant.name}</h3>
+          <p>{consultant.title}</p>
+
+          <span className="consultant-location">
+            📍 {consultant.location}
+          </span>
+        </div>
+
+        <div className="consultant-photo-box">
+          <img
+            src={consultant.photo}
+            alt={consultant.name}
+            className="consultant-photo"
+            onError={(e) => {
+              e.currentTarget.style.display = "none";
+            }}
+          />
+        </div>
+
+      </div>
+
+      <div className="consultant-rating">
+        ⭐ {consultant.rating} · {consultant.experience} experience
+      </div>
+
+      <div className="consultant-skills">
+        {consultant.skills.map((skill) => (
+          <span key={skill}>{skill}</span>
+        ))}
+      </div>
+
+      <div className="consultant-bottom">
+        <strong>${consultant.hourlyRate}/hr</strong>
+        <button type="button">View Profile →</button>
+      </div>
+
+    </article>
+  );
+}
+
+export default ConsultantCard;
