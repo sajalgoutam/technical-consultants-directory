@@ -1,17 +1,17 @@
 
 import { useState, useEffect } from "react";
 import { Routes, Route } from "react-router-dom";
+
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
-
 import Navbar from "./components/Navbar";
 import SearchBar from "./components/SearchBar";
 import CategorySidebar from "./components/CategorySidebar";
 import ConsultantCard from "./components/ConsultantCard";
 import Register from "./pages/Register";
 import ConsultantProfile from "./pages/ConsultantProfile";
-
 import Login from "./pages/Login";
+
 import consultants from "./data/consultants";
 
 import "./App.css";
@@ -20,29 +20,36 @@ function Home() {
   const [search, setSearch] = useState("");
   const [selectedSkill, setSelectedSkill] = useState("");
   const [selectedBudget, setSelectedBudget] = useState("");
+
+  // Load default and saved consultants
   const [consultantList, setConsultantList] = useState(() => {
-  const savedConsultants = localStorage.getItem("consultants");
+    const savedConsultants = localStorage.getItem("consultants");
 
-  const [consultantList, setConsultantList] = useState(() => {
-  const savedConsultants = localStorage.getItem("consultants");
+    if (!savedConsultants) {
+      return consultants;
+    }
 
-  return savedConsultants
-    ? JSON.parse(savedConsultants)
-    : consultants;
-});
+    const savedList = JSON.parse(savedConsultants);
 
-useEffect(() => {
-  localStorage.setItem(
-    "consultants",
-    JSON.stringify(consultantList)
-  );
-}, [consultantList]);
+    const newConsultants = savedList.filter(
+      (saved) =>
+        !consultants.some(
+          (original) => original.id === saved.id
+        )
+    );
 
-  return savedConsultants
-    ? JSON.parse(savedConsultants)
-    : consultants;
-});
+    return [...consultants, ...newConsultants];
+  });
 
+  // Save consultants in Local Storage
+  useEffect(() => {
+    localStorage.setItem(
+      "consultants",
+      JSON.stringify(consultantList)
+    );
+  }, [consultantList]);
+
+  // Search and filter consultants
   const filteredConsultants = consultantList.filter((consultant) => {
     const searchText = search.toLowerCase();
 
@@ -179,12 +186,10 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/add-consultant" element={<AddConsultant />} />
       <Route path="/membership" element={<Membership />} />
-      
       <Route
-      
-  path="/consultant/:id"
-  element={<ConsultantProfile />}
-/>
+        path="/consultant/:id"
+        element={<ConsultantProfile />}
+      />
     </Routes>
   );
 }

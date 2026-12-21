@@ -1,7 +1,6 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import consultants from "../data/consultants";
 import "./AddConsultant.css";
 
 function AddConsultant() {
@@ -39,9 +38,21 @@ function AddConsultant() {
         .filter(Boolean)
     };
 
-    consultants.push(newConsultant);
+    const savedConsultants = localStorage.getItem("consultants");
+
+    const consultantList = savedConsultants
+      ? JSON.parse(savedConsultants)
+      : [];
+
+    consultantList.push(newConsultant);
+
+    localStorage.setItem(
+      "consultants",
+      JSON.stringify(consultantList)
+    );
 
     alert("Consultant added successfully!");
+
     navigate("/");
   };
 
@@ -56,21 +67,69 @@ function AddConsultant() {
         <p>Enter professional details below.</p>
 
         <form onSubmit={handleSubmit} className="add-consultant-form">
-          <input name="name" placeholder="Full Name" value={formData.name} onChange={handleChange} required />
+          <input
+            name="name"
+            placeholder="Full Name"
+            value={formData.name}
+            onChange={handleChange}
+            required
+          />
 
-          <input name="title" placeholder="Professional Title" value={formData.title} onChange={handleChange} required />
+          <input
+            name="title"
+            placeholder="Professional Title"
+            value={formData.title}
+            onChange={handleChange}
+            required
+          />
 
-          <input name="location" placeholder="Location" value={formData.location} onChange={handleChange} required />
+          <input
+            name="location"
+            placeholder="Location"
+            value={formData.location}
+            onChange={handleChange}
+            required
+          />
 
-          <input name="experience" placeholder="Experience (e.g. 3 Years)" value={formData.experience} onChange={handleChange} required />
+          <input
+            name="experience"
+            placeholder="Experience (e.g. 3 Years)"
+            value={formData.experience}
+            onChange={handleChange}
+            required
+          />
 
-          <input name="hourlyRate" type="number" min="0" placeholder="Hourly Rate ($)" value={formData.hourlyRate} onChange={handleChange} required />
+          <input
+            name="hourlyRate"
+            type="number"
+            min="0"
+            placeholder="Hourly Rate ($)"
+            value={formData.hourlyRate}
+            onChange={handleChange}
+            required
+          />
 
-          <input name="skills" placeholder="Skills (Java, React, SQL)" value={formData.skills} onChange={handleChange} required />
+          <input
+            name="skills"
+            placeholder="Skills (Java, React, SQL)"
+            value={formData.skills}
+            onChange={handleChange}
+            required
+          />
 
-          <input name="photo" type="url" placeholder="Photo URL" value={formData.photo} onChange={handleChange} />
+          <input
+            name="photo"
+            type="url"
+            placeholder="Photo URL"
+            value={formData.photo}
+            onChange={handleChange}
+          />
 
-          <select name="plan" value={formData.plan} onChange={handleChange}>
+          <select
+            name="plan"
+            value={formData.plan}
+            onChange={handleChange}
+          >
             <option>Standard</option>
             <option>Verified</option>
             <option>Premium</option>
