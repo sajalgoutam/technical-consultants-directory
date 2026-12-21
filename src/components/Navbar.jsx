@@ -14,8 +14,14 @@ function Navbar() {
       <ul className="nav-links">
         <li><Link to="/">Home</Link></li>
         <li><a href="/#consultants">Find Consultants</a></li>
-        <li><a href="/#plans">Membership</a></li>
-        <li><a href="/#about">About Us</a></li>
+<li>
+  <Link to="/membership">Membership</Link>
+</li>       
+
+<li>
+  <Link to="/add-consultant">Add Consultant</Link>
+</li>
+ <li><a href="/#about">About Us</a></li>
       </ul>
 
       <div className="nav-buttons">

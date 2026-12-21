@@ -390,3 +390,18 @@
     animation: none;
   }
 }
+
+
+.view-profile-btn {
+  display: inline-block;
+  background: #0b1f3a;
+  color: white;
+  padding: 11px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.view-profile-btn:hover {
+  background: #2563eb;
+}

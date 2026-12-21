@@ -1,5 +1,6 @@
 
 import "./ConsultantCard.css";
+import { Link } from "react-router-dom";
 
 function ConsultantCard({ consultant }) {
   return (
@@ -45,8 +46,13 @@ function ConsultantCard({ consultant }) {
 
       <div className="consultant-bottom">
         <strong>${consultant.hourlyRate}/hr</strong>
-        <button type="button">View Profile →</button>
-      </div>
+<Link
+  to={`/consultant/${consultant.id}`}
+  className="view-profile-btn"
+>
+  View Profile →
+</Link>      
+</div>
 
     </article>
   );

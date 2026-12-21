@@ -1,0 +1,130 @@
+
+.membership-page {
+  min-height: 100vh;
+  background: #f1f5fb;
+}
+
+.membership-hero {
+  background: linear-gradient(120deg, #071a33, #174b91);
+  color: white;
+  text-align: center;
+  padding: 65px 20px;
+}
+
+.membership-back {
+  display: block;
+  color: #bfdbfe;
+  text-align: left;
+  max-width: 1100px;
+  margin: 0 auto 35px;
+  text-decoration: none;
+}
+
+.membership-hero span {
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.membership-hero h1 {
+  font-size: 38px;
+  margin: 18px 0;
+}
+
+.membership-hero p {
+  color: #dbeafe;
+}
+
+.membership-container {
+  max-width: 1150px;
+  margin: auto;
+  padding: 45px 20px;
+}
+
+.membership-section {
+  margin-bottom: 55px;
+}
+
+.membership-section h2 {
+  color: #0b1f3a;
+  font-size: 25px;
+  margin-bottom: 25px;
+}
+
+.plans-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.plan-card {
+  background: white;
+  padding: 25px 20px;
+  border-radius: 15px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 25px rgba(11, 31, 58, 0.06);
+  transition: 0.3s;
+}
+
+.plan-card:hover {
+  transform: translateY(-7px);
+  border-color: #2563eb;
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.12);
+}
+
+.plan-number {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.plan-card h3 {
+  color: #0b1f3a;
+  font-size: 23px;
+  margin: 18px 0 10px;
+}
+
+.plan-card p {
+  color: #64748b;
+  font-size: 13px;
+  min-height: 40px;
+}
+
+.plan-card h4 {
+  color: #2563eb;
+  margin: 25px 0;
+  font-size: 17px;
+}
+
+.plan-button {
+  display: block;
+  background: #0b1f3a;
+  color: white;
+  text-align: center;
+  padding: 12px;
+  border-radius: 8px;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.3s;
+}
+
+.plan-button:hover {
+  background: #2563eb;
+}
+
+@media (max-width: 900px) {
+  .plans-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 550px) {
+  .plans-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .membership-hero h1 {
+    font-size: 28px;
+  }
+}
