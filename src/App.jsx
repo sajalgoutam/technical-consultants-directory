@@ -23,6 +23,7 @@ function Home() {
   const [search, setSearch] = useState("");
   const [selectedSkill, setSelectedSkill] = useState("");
   const [selectedBudget, setSelectedBudget] = useState("");
+  const [sortOption, setSortOption] = useState("default");
 
   const [consultantList, setConsultantList] = useState(() => {
     try {
@@ -201,6 +202,28 @@ function Home() {
     return matchesSearch && matchesSkill && matchesBudget;
   });
 
+  const sortedConsultants = [...filteredConsultants].sort((a, b) => {
+  switch (sortOption) {
+    case "price-low":
+      return Number(a.hourlyRate || 0) - Number(b.hourlyRate || 0);
+
+    case "price-high":
+      return Number(b.hourlyRate || 0) - Number(a.hourlyRate || 0);
+
+    case "experience":
+      return (
+        parseFloat(b.experience || 0) -
+        parseFloat(a.experience || 0)
+      );
+
+    case "rating":
+      return Number(b.rating || 0) - Number(a.rating || 0);
+
+    default:
+      return 0;
+  }
+});
+
   return (
     <>
       <Navbar />
@@ -267,6 +290,22 @@ function Home() {
                   <span>Experts Found</span>
                 </div>
               </div>
+
+              <div className="sort-container">
+  <label htmlFor="sort-consultants">Sort By:</label>
+
+  <select
+    id="sort-consultants"
+    value={sortOption}
+    onChange={(e) => setSortOption(e.target.value)}
+  >
+    <option value="default">Default</option>
+    <option value="price-low">Price: Low to High</option>
+    <option value="price-high">Price: High to Low</option>
+    <option value="experience">Experience: Highest First</option>
+    <option value="rating">Rating: Highest First</option>
+  </select>
+</div>
 
               {/* Edit Consultant Form */}
               {editingConsultant !== null && (
@@ -367,21 +406,21 @@ function Home() {
               )}
 
               {/* Consultant Cards */}
-              {filteredConsultants.length > 0 ? (
-                filteredConsultants.map((consultant) => (
-                  <ConsultantCard
-                    key={consultant.id}
-                    consultant={consultant}
-                    onEdit={handleEdit}
-                    onDelete={handleDelete}
-                  />
-                ))
-              ) : (
-                <div className="empty-results">
-                  <h3>No consultants found</h3>
-                  <p>Try changing your search or filters.</p>
-                </div>
-              )}
+          {sortedConsultants.length > 0 ? (
+  sortedConsultants.map((consultant) => (
+    <ConsultantCard
+      key={consultant.id}
+      consultant={consultant}
+      onEdit={handleEdit}
+      onDelete={handleDelete}
+    />
+  ))
+) : (
+  <div className="empty-results">
+    <h3>No consultants found</h3>
+    <p>Try changing your search or filters.</p>
+  </div>
+)}
             </div>
           </div>
         </section>
