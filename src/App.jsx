@@ -13,7 +13,6 @@ import ConsultantProfile from "./pages/ConsultantProfile";
 import Login from "./pages/Login";
 
 import consultants from "./data/consultants";
-
 import "./App.css";
 
 function Home() {
@@ -21,27 +20,55 @@ function Home() {
   const [selectedSkill, setSelectedSkill] = useState("");
   const [selectedBudget, setSelectedBudget] = useState("");
 
-  // Load default and saved consultants
   const [consultantList, setConsultantList] = useState(() => {
-    const savedConsultants = localStorage.getItem("consultants");
+    try {
+      const saved = localStorage.getItem("consultants");
 
-    if (!savedConsultants) {
+      if (!saved) return consultants;
+
+      const savedList = JSON.parse(saved);
+
+      if (!Array.isArray(savedList)) return consultants;
+
+      const mergedDefaults = consultants.map((original) => {
+        const savedVersion = savedList.find(
+          (item) => String(item.id) === String(original.id)
+        );
+
+        return savedVersion
+          ? { ...original, ...savedVersion }
+          : original;
+      });
+
+      const newConsultants = savedList.filter(
+        (savedItem) =>
+          !consultants.some(
+            (original) =>
+              String(original.id) === String(savedItem.id)
+          )
+      );
+
+      return [...mergedDefaults, ...newConsultants];
+    } catch (error) {
+      console.error("Error loading consultants:", error);
       return consultants;
     }
-
-    const savedList = JSON.parse(savedConsultants);
-
-    const newConsultants = savedList.filter(
-      (saved) =>
-        !consultants.some(
-          (original) => original.id === saved.id
-        )
-    );
-
-    return [...consultants, ...newConsultants];
   });
 
-  // Save consultants in Local Storage
+  const [editingConsultant, setEditingConsultant] = useState(null);
+
+  const [editForm, setEditForm] = useState({
+    name: "",
+    title: "",
+    location: "",
+    experience: "",
+    hourlyRate: "",
+    skills: "",
+    photo: "",
+    plan: "Standard"
+  });
+
+  // Save consultant list in Local Storage
   useEffect(() => {
     localStorage.setItem(
       "consultants",
@@ -49,42 +76,122 @@ function Home() {
     );
   }, [consultantList]);
 
+  // Open edit form
+  const handleEdit = (consultant) => {
+    setEditingConsultant(String(consultant.id));
+
+    setEditForm({
+      name: consultant.name || "",
+      title: consultant.title || "",
+      location: consultant.location || "",
+      experience: consultant.experience || "",
+      hourlyRate: consultant.hourlyRate ?? "",
+      skills: Array.isArray(consultant.skills)
+        ? consultant.skills.join(", ")
+        : "",
+      photo: consultant.photo || "",
+      plan: consultant.plan || "Standard"
+    });
+
+    setTimeout(() => {
+  document.querySelector(".edit-consultant-form")?.scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
+}, 100);
+  };
+
+  // Handle form changes
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+
+    setEditForm((previous) => ({
+      ...previous,
+      [name]: value
+    }));
+  };
+
+  // Update consultant
+  const handleUpdate = (e) => {
+    e.preventDefault();
+
+    if (!editingConsultant) return;
+
+    const updatedConsultant = {
+      ...editForm,
+      hourlyRate: Number(editForm.hourlyRate),
+      skills: editForm.skills
+        .split(",")
+        .map((skill) => skill.trim())
+        .filter(Boolean)
+    };
+
+    setConsultantList((previous) =>
+      previous.map((consultant) =>
+        String(consultant.id) === editingConsultant
+          ? { ...consultant, ...updatedConsultant }
+          : consultant
+      )
+    );
+
+    setEditingConsultant(null);
+
+    alert("Consultant updated successfully!");
+  };
+
+  // Cancel editing
+  const handleCancelEdit = () => {
+    setEditingConsultant(null);
+  };
+
+  // Delete consultant
+  const handleDelete = (id) => {
+    const idToDelete = String(id);
+
+    setConsultantList((previous) =>
+      previous.filter(
+        (consultant) => String(consultant.id) !== idToDelete
+      )
+    );
+
+    if (editingConsultant === idToDelete) {
+      setEditingConsultant(null);
+    }
+
+    alert("Consultant deleted successfully!");
+  };
+
   // Search and filter consultants
   const filteredConsultants = consultantList.filter((consultant) => {
     const searchText = search.toLowerCase();
 
     const matchesSearch =
-      consultant.name.toLowerCase().includes(searchText) ||
-      consultant.title.toLowerCase().includes(searchText) ||
-      consultant.skills.some((skill) =>
+      (consultant.name || "").toLowerCase().includes(searchText) ||
+      (consultant.title || "").toLowerCase().includes(searchText) ||
+      (consultant.skills || []).some((skill) =>
         skill.toLowerCase().includes(searchText)
       );
 
     const matchesSkill =
       !selectedSkill ||
-      consultant.skills.some(
+      (consultant.skills || []).some(
         (skill) =>
           skill.toLowerCase() === selectedSkill.toLowerCase()
       );
 
     let matchesBudget = true;
+    const rate = Number(consultant.hourlyRate) || 0;
 
     if (selectedBudget === "Under $25") {
-      matchesBudget = consultant.hourlyRate < 25;
+      matchesBudget = rate < 25;
     } else if (selectedBudget === "$25-$50") {
-      matchesBudget =
-        consultant.hourlyRate >= 25 &&
-        consultant.hourlyRate <= 50;
+      matchesBudget = rate >= 25 && rate <= 50;
     } else if (selectedBudget === "$50-$100") {
-      matchesBudget =
-        consultant.hourlyRate > 50 &&
-        consultant.hourlyRate <= 100;
+      matchesBudget = rate > 50 && rate <= 100;
     } else if (selectedBudget === "$100-$200") {
-      matchesBudget =
-        consultant.hourlyRate > 100 &&
-        consultant.hourlyRate <= 200;
+      matchesBudget = rate > 100 && rate <= 200;
     } else if (selectedBudget === "$200+") {
-      matchesBudget = consultant.hourlyRate > 200;
+      matchesBudget = rate > 200;
     }
 
     return matchesSearch && matchesSkill && matchesBudget;
@@ -157,11 +264,112 @@ function Home() {
                 </div>
               </div>
 
+              {/* Edit Consultant Form */}
+              {editingConsultant !== null && (
+                <form
+                  className="edit-consultant-form"
+                  onSubmit={handleUpdate}
+                >
+                  <h2>Edit Consultant Details</h2>
+
+                  <label>Name</label>
+                  <input
+                    type="text"
+                    name="name"
+                    value={editForm.name}
+                    onChange={handleEditChange}
+                    required
+                  />
+
+                  <label>Professional Title</label>
+                  <input
+                    type="text"
+                    name="title"
+                    value={editForm.title}
+                    onChange={handleEditChange}
+                    required
+                  />
+
+                  <label>Location</label>
+                  <input
+                    type="text"
+                    name="location"
+                    value={editForm.location}
+                    onChange={handleEditChange}
+                    required
+                  />
+
+                  <label>Experience</label>
+                  <input
+                    type="text"
+                    name="experience"
+                    value={editForm.experience}
+                    onChange={handleEditChange}
+                    required
+                  />
+
+                  <label>Hourly Rate ($)</label>
+                  <input
+                    type="number"
+                    name="hourlyRate"
+                    value={editForm.hourlyRate}
+                    onChange={handleEditChange}
+                    min="0"
+                    required
+                  />
+
+                  <label>Skills (comma separated)</label>
+                  <input
+                    type="text"
+                    name="skills"
+                    value={editForm.skills}
+                    onChange={handleEditChange}
+                    required
+                  />
+
+                  <label>Photo URL</label>
+                  <input
+                    type="text"
+                    name="photo"
+                    value={editForm.photo}
+                    onChange={handleEditChange}
+                  />
+
+                  <label>Membership Plan</label>
+                  <select
+                    name="plan"
+                    value={editForm.plan}
+                    onChange={handleEditChange}
+                  >
+                    <option value="Standard">Standard</option>
+                    <option value="Premium">Premium</option>
+                    <option value="Exclusive">Exclusive</option>
+                    <option value="Verified">Verified</option>
+                  </select>
+
+                  <div className="edit-form-actions">
+                    <button type="submit">
+                      Update Consultant
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleCancelEdit}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* Consultant Cards */}
               {filteredConsultants.length > 0 ? (
                 filteredConsultants.map((consultant) => (
                   <ConsultantCard
                     key={consultant.id}
                     consultant={consultant}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
                   />
                 ))
               ) : (

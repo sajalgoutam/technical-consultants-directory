@@ -2,12 +2,20 @@
 import "./ConsultantCard.css";
 import { Link } from "react-router-dom";
 
-function ConsultantCard({ consultant }) {
+function ConsultantCard({ consultant, onEdit, onDelete }) {
+  const handleDelete = () => {
+    const confirmDelete = window.confirm(
+      `Are you sure you want to delete ${consultant.name}?`
+    );
+
+    if (confirmDelete) {
+      onDelete(consultant.id);
+    }
+  };
+
   return (
     <article className="consultant-card">
-
       <div className="consultant-top">
-
         <div className="consultant-info">
           <span className="plan-badge">
             {consultant.plan}
@@ -31,7 +39,6 @@ function ConsultantCard({ consultant }) {
             }}
           />
         </div>
-
       </div>
 
       <div className="consultant-rating">
@@ -46,14 +53,32 @@ function ConsultantCard({ consultant }) {
 
       <div className="consultant-bottom">
         <strong>${consultant.hourlyRate}/hr</strong>
-<Link
-  to={`/consultant/${consultant.id}`}
-  className="view-profile-btn"
->
-  View Profile →
-</Link>      
-</div>
 
+        <Link
+          to={`/consultant/${consultant.id}`}
+          className="view-profile-btn"
+        >
+          View Profile →
+        </Link>
+      </div>
+
+      <div className="consultant-actions">
+        <button
+          type="button"
+          className="edit-consultant-btn"
+          onClick={() => onEdit(consultant)}
+        >
+          ✏️ Edit
+        </button>
+
+        <button
+          type="button"
+          className="delete-consultant-btn"
+          onClick={handleDelete}
+        >
+          🗑 Delete
+        </button>
+      </div>
     </article>
   );
 }
