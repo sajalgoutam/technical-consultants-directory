@@ -114,3 +114,51 @@
     padding: 28px 22px;
   }
 }
+
+
+/* Attractive Login Card Only */
+
+.auth-card {
+  border: 1px solid #dbeafe;
+  border-top: 5px solid #2563eb;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(37, 99, 235, 0.16);
+  transition: 0.3s ease;
+}
+
+.auth-card:hover {
+  box-shadow: 0 25px 60px rgba(37, 99, 235, 0.22);
+}
+
+.auth-logo {
+  background: linear-gradient(90deg, #2563eb, #9333ea);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.auth-card h2 {
+  color: #1e3a8a;
+}
+
+.auth-card input {
+  background: #f8faff;
+  border: 1px solid #dbeafe;
+  transition: 0.3s ease;
+}
+
+.auth-card input:focus {
+  background: #ffffff;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
+}
+
+.auth-submit {
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+}
+
+.auth-submit:hover {
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+  transform: translateY(-2px);
+}

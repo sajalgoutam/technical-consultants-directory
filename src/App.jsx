@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Link } from "react-router-dom";
 
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
@@ -381,7 +381,117 @@ function Home() {
             </div>
           </div>
         </section>
+
+        {/* About Us Section */}
+<section className="about-section" id="about">
+  <div className="about-container">
+    <div className="about-content">
+      <span className="about-label">ABOUT TECHCONSULT</span>
+
+      <h2>
+        Connecting Businesses With
+        <span> Technical Experts</span>
+      </h2>
+
+      <p>
+        TechConsult is a technical consultant directory
+        designed to help businesses discover skilled
+        professionals for their technology needs.
+      </p>
+
+      <p>
+        Our platform makes it easier to explore consultants,
+        compare their skills and find the right expertise
+        for your projects.
+      </p>
+
+      <Link to="/add-consultant" className="about-button">
+        Join Our Network →
+      </Link>
+    </div>
+
+    <div className="about-stats">
+      <div className="about-stat-card">
+        <h3>Easy</h3>
+        <p>Consultant Discovery</p>
+      </div>
+
+      <div className="about-stat-card">
+        <h3>Multiple</h3>
+        <p>Technical Skills</p>
+      </div>
+
+      <div className="about-stat-card">
+        <h3>Flexible</h3>
+        <p>Professional Profiles</p>
+      </div>
+
+      <div className="about-stat-card">
+        <h3>Simple</h3>
+        <p>Search Experience</p>
+      </div>
+    </div>
+  </div>
+</section>
       </main>
+     
+{/* Footer Section */}
+<footer className="footer">
+  <div className="footer-container">
+
+    <div className="footer-about">
+      <h2>Tech<span>Consult</span></h2>
+      <p>
+        Connecting businesses with skilled technical
+        consultants for better digital solutions.
+      </p>
+
+      <div className="footer-socials">
+        <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">LinkedIn</a>
+        <a href="https://www.instagram.com/" target="_blank" rel="noreferrer">Instagram</a>
+        <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">Facebook</a>
+      </div>
+    </div>
+
+    <div className="footer-links">
+      <h3>Quick Links</h3>
+      <Link to="/">Home</Link>
+      <a href="/#consultants">Find Consultants</a>
+      <Link to="/membership">Membership</Link>
+      <a href="/#about">About Us</a>
+      <Link to="/add-consultant">Add Consultant</Link>
+    </div>
+
+    <div className="footer-links">
+      <h3>Support</h3>
+      <Link to="/login">Login</Link>
+      <Link to="/register">Register</Link>
+      <a href="mailto:contact@techconsult.example">Contact Us</a>
+      <a href="#privacy">Privacy Policy</a>
+      <a href="#terms">Terms & Conditions</a>
+    </div>
+
+    <div className="footer-map">
+      <h3>Our Location</h3>
+      <p>📍 Nagpur, Maharashtra, India</p>
+
+      <iframe
+        title="TechConsult location in Nagpur"
+        src="https://maps.google.com/maps?q=Nagpur%2C%20Maharashtra%2C%20India&output=embed"
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      ></iframe>
+    </div>
+
+  </div>
+
+  <div className="footer-bottom">
+    <p>© 2026 TechConsult. All rights reserved.</p>
+    <p>Designed for connecting businesses with technical experts.</p>
+  </div>
+</footer>
+
     </>
   );
 }

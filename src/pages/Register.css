@@ -116,3 +116,52 @@
     padding: 28px 22px;
   }
 }
+
+
+/* Attractive Register Card Only */
+
+.register-card {
+  border: 1px solid #dbeafe;
+  border-top: 5px solid #7c3aed;
+  border-radius: 22px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(124, 58, 237, 0.15);
+  transition: 0.3s ease;
+}
+
+.register-card:hover {
+  box-shadow: 0 25px 60px rgba(124, 58, 237, 0.22);
+}
+
+.register-logo {
+  background: linear-gradient(90deg, #2563eb, #9333ea);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.register-card h2 {
+  color: #4338ca;
+}
+
+.register-card input {
+  background: #f8faff;
+  border: 1px solid #dbeafe;
+  transition: 0.3s ease;
+}
+
+.register-card input:focus {
+  background: #ffffff;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 4px rgba(124, 58, 237, 0.1);
+}
+
+.register-submit {
+  background: linear-gradient(90deg, #2563eb, #7c3aed);
+  transition: 0.3s ease;
+}
+
+.register-submit:hover {
+  background: linear-gradient(90deg, #7c3aed, #db2777);
+  transform: translateY(-2px);
+}
