@@ -16,7 +16,9 @@ function Navbar() {
         <li><a href="/#consultants">Find Consultants</a></li>
 <li>
   <Link to="/membership">Membership</Link>
+  
 </li>       
+<li><Link to="/contact">Contact Us</Link></li>
 
 <li>
   <Link to="/add-consultant">Add Consultant</Link>

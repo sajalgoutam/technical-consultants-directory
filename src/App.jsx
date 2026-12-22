@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { Routes, Route, Link } from "react-router-dom";
+import ContactUs from "./pages/ContactUs";
 
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
@@ -466,7 +467,7 @@ function Home() {
       <h3>Support</h3>
       <Link to="/login">Login</Link>
       <Link to="/register">Register</Link>
-      <a href="mailto:contact@techconsult.example">Contact Us</a>
+      <Link to="/contact">Contact Us</Link>
       <a href="#privacy">Privacy Policy</a>
       <a href="#terms">Terms & Conditions</a>
     </div>
@@ -504,6 +505,7 @@ function App() {
       <Route path="/register" element={<Register />} />
       <Route path="/add-consultant" element={<AddConsultant />} />
       <Route path="/membership" element={<Membership />} />
+      <Route path="/contact" element={<ContactUs />} />
       <Route
         path="/consultant/:id"
         element={<ConsultantProfile />}
