@@ -6,15 +6,27 @@ import "./ConsultantProfile.css";
 
 function ConsultantProfile() {
   const { id } = useParams();
+
+  const [consultantList] = useState(() => {
+    try {
+      const saved = localStorage.getItem("consultants");
+      return saved ? JSON.parse(saved) : consultants;
+    } catch (error) {
+      console.error("Error loading consultants:", error);
+      return consultants;
+    }
+  });
+
   const [showContactForm, setShowContactForm] = useState(false);
+
   const [formData, setFormData] = useState({
     name: "",
     email: "",
     message: ""
   });
 
-  const consultant = consultants.find(
-    (item) => item.id === Number(id)
+  const consultant = consultantList.find(
+    (item) => String(item.id) === String(id)
   );
 
   if (!consultant) {
@@ -36,7 +48,9 @@ function ConsultantProfile() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    alert(`Thank you ${formData.name}! Your contact request for ${consultant.name} has been recorded in this demo.`);
+    alert(
+      `Thank you ${formData.name}! Your contact request for ${consultant.name} has been recorded in this demo.`
+    );
 
     setFormData({
       name: "",
@@ -50,11 +64,13 @@ function ConsultantProfile() {
   return (
     <div className="profile-page">
       <div className="profile-container">
+
         <Link to="/" className="profile-back">
           ← Back to Consultants
         </Link>
 
         <section className="profile-header">
+
           <div className="profile-photo-wrapper">
             <img
               src={consultant.photo}
@@ -67,9 +83,13 @@ function ConsultantProfile() {
           </div>
 
           <div className="profile-main-info">
-            <span className="profile-plan">{consultant.plan}</span>
+            <span className="profile-plan">
+              {consultant.plan}
+            </span>
+
             <h1>{consultant.name}</h1>
             <h3>{consultant.title}</h3>
+
             <p>📍 {consultant.location}</p>
 
             <div className="profile-meta">
@@ -81,20 +101,30 @@ function ConsultantProfile() {
           <div className="profile-rate">
             <h2>${consultant.hourlyRate}/hr</h2>
             <p>Hourly Rate</p>
+
             <button
               type="button"
-              onClick={() => setShowContactForm(!showContactForm)}
+              onClick={() =>
+                setShowContactForm(!showContactForm)
+              }
             >
-              {showContactForm ? "Close Form" : "Contact Consultant"}
+              {showContactForm
+                ? "Close Form"
+                : "Contact Consultant"}
             </button>
           </div>
+
         </section>
 
         {showContactForm && (
           <section className="profile-section contact-form-section">
+
             <h2>Contact {consultant.name}</h2>
 
-            <form onSubmit={handleSubmit} className="contact-form">
+            <form
+              onSubmit={handleSubmit}
+              className="contact-form"
+            >
               <input
                 type="text"
                 name="name"
@@ -122,13 +152,17 @@ function ConsultantProfile() {
                 required
               />
 
-              <button type="submit">Submit Request</button>
+              <button type="submit">
+                Submit Request
+              </button>
             </form>
+
           </section>
         )}
 
         <section className="profile-section">
           <h2>About Consultant</h2>
+
           <p>
             {consultant.name} is a {consultant.title}.
             Explore the technical skills and experience
@@ -138,8 +172,9 @@ function ConsultantProfile() {
 
         <section className="profile-section">
           <h2>Technical Skills</h2>
+
           <div className="profile-skills">
-            {consultant.skills.map((skill) => (
+            {(consultant.skills || []).map((skill) => (
               <span key={skill}>{skill}</span>
             ))}
           </div>
@@ -147,9 +182,11 @@ function ConsultantProfile() {
 
         <section className="profile-section">
           <h2>Professional Experience</h2>
+
           <p>Experience: {consultant.experience}</p>
           <p>Specialization: {consultant.title}</p>
         </section>
+
       </div>
     </div>
   );
