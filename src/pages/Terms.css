@@ -1,0 +1,78 @@
+
+.terms-page {
+  min-height: 100vh;
+  padding: 50px 20px;
+  background: linear-gradient(135deg, #071a33, #174b91);
+}
+
+.terms-container {
+  max-width: 950px;
+  margin: auto;
+  padding: 45px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+}
+
+.terms-back {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.terms-heading {
+  text-align: center;
+  margin: 40px 0;
+}
+
+.terms-heading span {
+  color: #6366f1;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.terms-heading h1 {
+  color: #0b1f3a;
+  font-size: 36px;
+  margin: 12px 0;
+}
+
+.terms-heading p {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.terms-container section {
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.terms-container section h2 {
+  color: #1e40af;
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+
+.terms-container section p {
+  color: #64748b;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.terms-container section a {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .terms-container {
+    padding: 25px 18px;
+  }
+
+  .terms-heading h1 {
+    font-size: 28px;
+  }
+}

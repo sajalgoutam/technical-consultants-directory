@@ -2,6 +2,9 @@
 import { useState, useEffect } from "react";
 import { Routes, Route, Link } from "react-router-dom";
 import ContactUs from "./pages/ContactUs";
+import FAQ from "./pages/FAQ";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
 
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
@@ -468,8 +471,9 @@ function Home() {
       <Link to="/login">Login</Link>
       <Link to="/register">Register</Link>
       <Link to="/contact">Contact Us</Link>
-      <a href="#privacy">Privacy Policy</a>
-      <a href="#terms">Terms & Conditions</a>
+      <Link to="/privacy">Privacy Policy</Link>
+     <Link to="/terms">Terms & Conditions</Link>
+      <Link to="/faq">FAQs</Link>
     </div>
 
     <div className="footer-map">
@@ -506,6 +510,9 @@ function App() {
       <Route path="/add-consultant" element={<AddConsultant />} />
       <Route path="/membership" element={<Membership />} />
       <Route path="/contact" element={<ContactUs />} />
+      <Route path="/faq" element={<FAQ />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
       <Route
         path="/consultant/:id"
         element={<ConsultantProfile />}
