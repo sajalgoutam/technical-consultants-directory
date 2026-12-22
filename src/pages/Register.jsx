@@ -14,7 +14,24 @@ function Register() {
       return;
     }
 
-    alert("Registration form submitted successfully!");
+    const newClient = {
+      id: Date.now(),
+      fullName: e.target.fullName.value,
+      email: e.target.email.value,
+      mobile: e.target.mobile.value,
+      plan: e.target.plan.value
+    };
+
+    const existingClients = JSON.parse(
+      localStorage.getItem("clients") || "[]"
+    );
+
+    existingClients.push(newClient);
+
+    localStorage.setItem("clients", JSON.stringify(existingClients));
+
+    alert("Client account registered successfully!");
+    e.target.reset();
   };
 
   return (
@@ -58,6 +75,15 @@ function Register() {
             title="Enter a valid 10-digit mobile number"
             required
           />
+
+          <label>Client Membership Plan</label>
+          <select name="plan" required defaultValue="">
+            <option value="" disabled>Select Client Plan</option>
+            <option value="Client Free">Client Free</option>
+            <option value="Client Verified">Client Verified</option>
+            <option value="Client Business">Client Business</option>
+            <option value="Client Enterprise">Client Enterprise</option>
+          </select>
 
           <label>Password</label>
           <input

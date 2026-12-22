@@ -5,6 +5,9 @@ import ContactUs from "./pages/ContactUs";
 import FAQ from "./pages/FAQ";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import ClientProjectPosting from "./pages/ClientProjectPosting";
+import ConsultationBooking from "./pages/ConsultationBooking";
+import CaseStudies from "./pages/CaseStudies";
 
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
@@ -253,7 +256,7 @@ function Home() {
           </div>
         </section>
 
-        <section className="marketplace-section">
+        <section id="consultants" className="marketplace-section">
           <div className="marketplace-heading">
             <div>
               <h2>Explore Technical Consultants</h2>
@@ -424,7 +427,26 @@ function Home() {
             </div>
           </div>
         </section>
+{/* Featured Consultants Section */}
+<section className="featured-consultants">
+  <div className="featured-heading">
+    <h2>Featured Consultants</h2>
+    <p>Explore our selected technical professionals.</p>
+  </div>
 
+  <div className="featured-grid">
+    {consultantList
+      .filter((consultant) => consultant.plan === "Exclusive Partner")
+      .map((consultant) => (
+        <ConsultantCard
+          key={consultant.id}
+          consultant={consultant}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
+      ))}
+  </div>
+</section>
         {/* About Us Section */}
 <section className="about-section" id="about">
   <div className="about-container">
@@ -552,6 +574,18 @@ function App() {
       <Route path="/faq" element={<FAQ />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
+
+      <Route path="/case-studies" element={<CaseStudies />} />
+
+      <Route
+  path="/client-project-posting"
+  element={<ClientProjectPosting />}
+/>
+
+<Route
+  path="/consultation-booking"
+  element={<ConsultationBooking />}
+/>
       <Route
         path="/consultant/:id"
         element={<ConsultantProfile />}

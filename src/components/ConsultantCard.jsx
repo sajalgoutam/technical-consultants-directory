@@ -30,14 +30,20 @@ function ConsultantCard({ consultant, onEdit, onDelete }) {
         </div>
 
         <div className="consultant-photo-box">
-          <img
-            src={consultant.photo}
-            alt={consultant.name}
-            className="consultant-photo"
-            onError={(e) => {
-              e.currentTarget.style.display = "none";
-            }}
-          />
+         {consultant.photo ? (
+  <img
+    src={consultant.photo}
+    alt={consultant.name}
+    className="consultant-photo"
+    onError={(e) => {
+      e.currentTarget.style.display = "none";
+    }}
+  />
+) : (
+  <div className="default-consultant-photo">
+    {consultant.name?.charAt(0).toUpperCase() || "?"}
+  </div>
+)}
         </div>
       </div>
 

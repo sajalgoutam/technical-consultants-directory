@@ -124,3 +124,45 @@
 .add-consultant-page {
   background: linear-gradient(135deg, #071a33, #174b91);
 }
+
+/* Photo Upload Section */
+.photo-upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.photo-upload-section label {
+  font-weight: 600;
+  color: #0b1f3a;
+}
+
+.photo-upload-section input {
+  padding: 12px;
+  border: 1px dashed #2563eb;
+  border-radius: 10px;
+  background: #f8faff;
+}
+
+.photo-preview {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  flex-wrap: wrap;
+}
+
+.photo-preview img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.photo-preview button {
+  padding: 9px 14px;
+  background: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}

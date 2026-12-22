@@ -17,43 +17,99 @@ function AddConsultant() {
     plan: "Standard"
   });
 
+  const [error, setError] = useState("");
+
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    const { name, value } = e.target;
+
+    setFormData((prevData) => ({
+      ...prevData,
+      [name]: value
+    }));
+
+    setError("");
   };
+  const handlePhotoChange = (e) => {
+  const file = e.target.files[0];
+
+  if (!file) return;
+
+  if (!file.type.startsWith("image/")) {
+    setError("Please select a valid image.");
+    e.target.value = "";
+    return;
+  }
+
+  if (file.size > 1024 * 1024) {
+    setError("Photo size must be less than 1 MB.");
+    e.target.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onloadend = () => {
+    setFormData((prevData) => ({
+      ...prevData,
+      photo: reader.result
+    }));
+    setError("");
+  };
+
+  reader.readAsDataURL(file);
+};
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setError("");
+
+    const rate = Number(formData.hourlyRate);
+    const skills = formData.skills
+      .split(",")
+      .map((skill) => skill.trim())
+      .filter(Boolean);
+
+    if (!Number.isFinite(rate) || rate < 0) {
+      setError("Please enter a valid hourly rate.");
+      return;
+    }
+
+    if (skills.length === 0) {
+      setError("Please enter at least one skill.");
+      return;
+    }
 
     const newConsultant = {
       ...formData,
       id: Date.now(),
-      hourlyRate: Number(formData.hourlyRate),
+      hourlyRate: rate,
       rating: 0,
-      skills: formData.skills
-        .split(",")
-        .map((skill) => skill.trim())
-        .filter(Boolean)
+      skills
     };
 
-    const savedConsultants = localStorage.getItem("consultants");
+    try {
+      const savedConsultants = localStorage.getItem("consultants");
+      const consultantList = savedConsultants
+        ? JSON.parse(savedConsultants)
+        : [];
 
-    const consultantList = savedConsultants
-      ? JSON.parse(savedConsultants)
-      : [];
+      if (!Array.isArray(consultantList)) {
+        throw new Error("Invalid consultant data");
+      }
 
-    consultantList.push(newConsultant);
+      consultantList.push(newConsultant);
 
-    localStorage.setItem(
-      "consultants",
-      JSON.stringify(consultantList)
-    );
+      localStorage.setItem(
+        "consultants",
+        JSON.stringify(consultantList)
+      );
 
-    alert("Consultant added successfully!");
-
-    navigate("/");
+      alert("Consultant added successfully!");
+      navigate("/");
+    } catch (error) {
+      console.error("Error saving consultant:", error);
+      setError("Unable to save consultant. Please try again.");
+    }
   };
 
   return (
@@ -103,6 +159,7 @@ function AddConsultant() {
             name="hourlyRate"
             type="number"
             min="0"
+            step="0.01"
             placeholder="Hourly Rate ($)"
             value={formData.hourlyRate}
             onChange={handleChange}
@@ -117,13 +174,34 @@ function AddConsultant() {
             required
           />
 
-          <input
-            name="photo"
-            type="url"
-            placeholder="Photo URL"
-            value={formData.photo}
-            onChange={handleChange}
-          />
+         <div className="photo-upload-section">
+  <label htmlFor="consultant-photo">Upload Consultant Photo</label>
+
+  <input
+    id="consultant-photo"
+    type="file"
+    accept="image/*"
+    onChange={handlePhotoChange}
+  />
+
+  {formData.photo && (
+    <div className="photo-preview">
+      <img src={formData.photo} alt="Consultant Preview" />
+
+      <button
+        type="button"
+        onClick={() =>
+          setFormData((prevData) => ({
+            ...prevData,
+            photo: ""
+          }))
+        }
+      >
+        Remove Photo
+      </button>
+    </div>
+  )}
+</div>
 
           <select
             name="plan"
@@ -135,6 +213,12 @@ function AddConsultant() {
             <option>Premium</option>
             <option>Exclusive Partner</option>
           </select>
+
+          {error && (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          )}
 
           <button type="submit">Add Consultant</button>
         </form>

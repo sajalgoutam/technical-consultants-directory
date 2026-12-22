@@ -7,13 +7,31 @@ function CategorySidebar({
   selectedBudget,
   setSelectedBudget
 }) {
-  const skills = [
-    "Java",
-    "React",
-    "Python",
-    "WordPress",
-    "AWS",
-    "DevOps"
+  const categories = [
+    {
+      name: "WordPress",
+      subcategories: [
+        "Plugin Development",
+        "Theme Customisation",
+        "WooCommerce"
+      ]
+    },
+    {
+      name: "Python",
+      subcategories: [
+        "Django",
+        "FastAPI",
+        "Data Engineering"
+      ]
+    },
+    {
+      name: "Java",
+      subcategories: [
+        "Spring Boot",
+        "Microservices",
+        "Android"
+      ]
+    }
   ];
 
   const budgets = [
@@ -28,27 +46,40 @@ function CategorySidebar({
     <aside className="filter-sidebar">
       <div className="filter-heading">
         <h3>Filters</h3>
-        <button onClick={() => {
-          setSelectedSkill("");
-          setSelectedBudget("");
-        }}>
+
+        <button
+          onClick={() => {
+            setSelectedSkill("");
+            setSelectedBudget("");
+          }}
+        >
           Clear All
         </button>
       </div>
 
       <div className="filter-group">
-        <h4>Skills & Expertise</h4>
+        <h4>Consultants</h4>
 
-        {skills.map((skill) => (
-          <label key={skill} className="filter-option">
-            <input
-              type="radio"
-              name="skill"
-              checked={selectedSkill === skill}
-              onChange={() => setSelectedSkill(skill)}
-            />
-            {skill}
-          </label>
+        {categories.map((category) => (
+          <div key={category.name} className="category-group">
+            <label className="filter-option">
+              <input
+                type="radio"
+                name="skill"
+                checked={selectedSkill === category.name}
+                onChange={() => setSelectedSkill(category.name)}
+              />
+              {category.name}
+            </label>
+
+            <ul className="subcategory-list">
+              {category.subcategories.map((subcategory) => (
+                <li key={subcategory}>
+                  {subcategory}
+                </li>
+              ))}
+            </ul>
+          </div>
         ))}
       </div>
 

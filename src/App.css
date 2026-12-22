@@ -649,3 +649,39 @@
     padding: 45px 20px 20px;
   }
 }
+
+
+/* Featured Consultants Section */
+.featured-consultants {
+  padding: 50px 30px;
+  background: #f1f5fb;
+}
+
+.featured-heading {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.featured-heading h2 {
+  color: #071a33;
+  font-size: 30px;
+  margin-bottom: 10px;
+}
+
+.featured-heading p {
+  color: #64748b;
+}
+
+.featured-grid {
+  max-width: 1200px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+@media (max-width: 768px) {
+  .featured-grid {
+    grid-template-columns: 1fr;
+  }
+}
