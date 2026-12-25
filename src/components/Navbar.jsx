@@ -1,9 +1,29 @@
-
+import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import "./Navbar.css";
 
+function readLoggedInClient() {
+  try {
+    const raw = localStorage.getItem("loggedInClient");
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
 function Navbar() {
   const navigate = useNavigate();
+  const [client, setClient] = useState(readLoggedInClient);
+
+  useEffect(() => {
+    const syncAuth = () => setClient(readLoggedInClient());
+    window.addEventListener("storage", syncAuth);
+    window.addEventListener("auth-change", syncAuth);
+    return () => {
+      window.removeEventListener("storage", syncAuth);
+      window.removeEventListener("auth-change", syncAuth);
+    };
+  }, []);
 
   const handleHome = () => {
     navigate("/");
@@ -12,6 +32,14 @@ function Navbar() {
       behavior: "smooth"
     });
   };
+
+  const handleLogout = () => {
+    localStorage.removeItem("loggedInClient");
+    window.dispatchEvent(new Event("auth-change"));
+    navigate("/");
+  };
+
+  const firstName = client?.fullName ? client.fullName.split(" ")[0] : "Account";
 
   return (
     <nav className="navbar">
@@ -27,8 +55,9 @@ function Navbar() {
         </li>
 
         <li>
-  <Link to="/#consultants">Find Consultants</Link>
-</li>
+          <Link to="/find-consultants">Find Consultants</Link>
+        </li>
+
         <li><Link to="/membership">Membership</Link></li>
         <li><Link to="/contact">Contact Us</Link></li>
         <li><Link to="/add-consultant">Add Consultant</Link></li>
@@ -36,19 +65,24 @@ function Navbar() {
       </ul>
 
       <div className="nav-buttons">
-        <button
-          className="login-btn"
-          onClick={() => navigate("/login")}
-        >
-          Login
-        </button>
+        {client ? (
+          <>
+            <span className="nav-user-greeting">Hi, {firstName}</span>
+            <button className="login-btn" onClick={handleLogout}>
+              Logout
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="login-btn" onClick={() => navigate("/login")}>
+              Login
+            </button>
 
-        <button
-          className="register-btn"
-          onClick={() => navigate("/register")}
-        >
-          Register
-        </button>
+            <button className="register-btn" onClick={() => navigate("/register")}>
+              Register
+            </button>
+          </>
+        )}
       </div>
     </nav>
   );

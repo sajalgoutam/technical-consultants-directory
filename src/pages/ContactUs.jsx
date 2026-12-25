@@ -1,6 +1,7 @@
 
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import { submitContactMessage } from "../api/consultantsApi";
 import "./ContactUs.css";
 
 function ContactUs() {
@@ -10,6 +11,7 @@ function ContactUs() {
     subject: "",
     message: ""
   });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -18,17 +20,26 @@ function ContactUs() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    alert("Thank you! Your message has been submitted.");
+    try {
+      setIsSubmitting(true);
+      await submitContactMessage(formData);
+      alert("Thank you! Your message has been saved.");
 
-    setFormData({
-      name: "",
-      email: "",
-      subject: "",
-      message: ""
-    });
+      setFormData({
+        name: "",
+        email: "",
+        subject: "",
+        message: ""
+      });
+    } catch (error) {
+      console.error("Contact submit error:", error);
+      alert(error.message || "Failed to send message. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -97,8 +108,8 @@ function ContactUs() {
               required
             ></textarea>
 
-            <button type="submit">
-              Send Message →
+            <button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Sending..." : "Send Message →"}
             </button>
           </form>
 

@@ -1,6 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { createConsultant } from "../api/consultantsApi";
 import "./AddConsultant.css";
 
 function AddConsultant() {
@@ -18,6 +19,7 @@ function AddConsultant() {
   });
 
   const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -59,7 +61,7 @@ function AddConsultant() {
   reader.readAsDataURL(file);
 };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
@@ -81,34 +83,22 @@ function AddConsultant() {
 
     const newConsultant = {
       ...formData,
-      id: Date.now(),
       hourlyRate: rate,
       rating: 0,
       skills
     };
 
     try {
-      const savedConsultants = localStorage.getItem("consultants");
-      const consultantList = savedConsultants
-        ? JSON.parse(savedConsultants)
-        : [];
-
-      if (!Array.isArray(consultantList)) {
-        throw new Error("Invalid consultant data");
-      }
-
-      consultantList.push(newConsultant);
-
-      localStorage.setItem(
-        "consultants",
-        JSON.stringify(consultantList)
-      );
+      setIsSubmitting(true);
+      await createConsultant(newConsultant);
 
       alert("Consultant added successfully!");
       navigate("/");
     } catch (error) {
       console.error("Error saving consultant:", error);
-      setError("Unable to save consultant. Please try again.");
+      setError(error.message || "Unable to save consultant. Please try again.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -220,7 +210,9 @@ function AddConsultant() {
             </p>
           )}
 
-          <button type="submit">Add Consultant</button>
+          <button type="submit" disabled={isSubmitting}>
+            {isSubmitting ? "Saving..." : "Add Consultant"}
+          </button>
         </form>
       </div>
     </div>

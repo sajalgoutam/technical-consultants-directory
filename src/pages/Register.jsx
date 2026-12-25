@@ -1,13 +1,19 @@
 
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { registerClient } from "../api/consultantsApi";
 import "./Register.css";
 
 function Register() {
-  const handleRegister = (e) => {
-    e.preventDefault();
+  const navigate = useNavigate();
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const password = e.target.password.value;
-    const confirmPassword = e.target.confirmPassword.value;
+  const handleRegister = async (e) => {
+    e.preventDefault();
+    const form = e.target;
+
+    const password = form.password.value;
+    const confirmPassword = form.confirmPassword.value;
 
     if (password !== confirmPassword) {
       alert("Passwords do not match!");
@@ -15,23 +21,25 @@ function Register() {
     }
 
     const newClient = {
-      id: Date.now(),
-      fullName: e.target.fullName.value,
-      email: e.target.email.value,
-      mobile: e.target.mobile.value,
-      plan: e.target.plan.value
+      fullName: form.fullName.value,
+      email: form.email.value,
+      mobile: form.mobile.value,
+      plan: form.plan.value,
+      password
     };
 
-    const existingClients = JSON.parse(
-      localStorage.getItem("clients") || "[]"
-    );
-
-    existingClients.push(newClient);
-
-    localStorage.setItem("clients", JSON.stringify(existingClients));
-
-    alert("Client account registered successfully!");
-    e.target.reset();
+    try {
+      setIsSubmitting(true);
+      await registerClient(newClient);
+      alert("Client account registered successfully!");
+      form.reset();
+      navigate("/login");
+    } catch (error) {
+      console.error("Registration error:", error);
+      alert(error.message || "Unable to register account.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -103,8 +111,8 @@ function Register() {
             required
           />
 
-          <button type="submit" className="register-submit">
-            Create Account
+          <button type="submit" className="register-submit" disabled={isSubmitting}>
+            {isSubmitting ? "Creating Account..." : "Create Account"}
           </button>
 
         </form>

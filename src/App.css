@@ -1,5 +1,3 @@
-
-
 /* Premium Hero Section */
 
 .market-hero {
@@ -683,5 +681,277 @@
 @media (max-width: 768px) {
   .featured-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+
+/* =====================================
+   MARKETPLACE DESIGN IMPROVEMENTS
+===================================== */
+
+.marketplace-section {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 65px 6%;
+  box-sizing: border-box;
+}
+
+.marketplace-heading {
+  margin-bottom: 35px;
+}
+
+.marketplace-heading h2 {
+  font-size: 32px;
+  font-weight: 800;
+  color: #0b1f3a;
+  margin-bottom: 10px;
+}
+
+.marketplace-heading p {
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.marketplace-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+.consultant-results {
+  min-width: 0;
+  width: 100%;
+}
+
+/* Results heading */
+
+.results-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding: 24px;
+  margin-bottom: 25px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  box-shadow: 0 5px 20px rgba(11, 31, 58, 0.05);
+}
+
+.results-title {
+  min-width: 0;
+}
+
+.results-title h3 {
+  font-size: 25px;
+  color: #0b1f3a;
+  font-weight: 800;
+  margin: 0;
+}
+
+.results-title p {
+  margin-top: 7px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.consultant-count {
+  flex-shrink: 0;
+}
+
+/* Sort dropdown spacing and alignment */
+
+.sort-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 22px auto;
+  position: relative;
+  max-width: 100%;
+}
+
+.sort-container select {
+  max-width: 100%;
+  min-width: 150px;
+  padding: 11px 35px 11px 13px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #0b1f3a;
+  font-size: 14px;
+  cursor: pointer;
+  outline: none;
+}
+
+.sort-container select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Empty results */
+
+.empty-results {
+  background: #ffffff;
+  padding: 55px 25px;
+  text-align: center;
+  border-radius: 16px;
+  border: 1px dashed #93b4e8;
+}
+
+.empty-results h3 {
+  color: #0b1f3a;
+  margin-bottom: 10px;
+}
+
+.empty-results p {
+  color: #64748b;
+}
+
+/* Edit consultant form */
+
+.edit-consultant-form {
+  background: #ffffff;
+  padding: 28px;
+  margin-bottom: 25px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 8px 25px rgba(11, 31, 58, 0.06);
+}
+
+.edit-consultant-form input,
+.edit-consultant-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  outline: none;
+}
+
+.edit-consultant-form input:focus,
+.edit-consultant-form select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+/* Action buttons */
+
+.consultant-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.consultant-actions button,
+.edit-form-actions button {
+  transition: 0.25s ease;
+}
+
+.edit-consultant-btn:hover {
+  background: #c7dcff;
+}
+
+.delete-consultant-btn:hover {
+  background: #fecaca;
+}
+
+/* Consultant card grid */
+
+.consultant-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  align-items: stretch;
+}
+
+.consultant-grid .consultant-card {
+  width: 100%;
+  height: 100%;
+  margin-bottom: 0;
+}
+
+@media (max-width: 1200px) {
+  .consultant-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .consultant-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Responsive layout */
+
+@media (max-width: 900px) {
+  .marketplace-section {
+    padding: 50px 4%;
+  }
+
+  .marketplace-layout {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .results-heading {
+    padding: 20px;
+  }
+}
+
+@media (max-width: 700px) {
+  .marketplace-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .marketplace-heading h2 {
+    font-size: 27px;
+  }
+
+  .results-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .sort-container {
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .marketplace-section {
+    padding: 35px 16px;
+  }
+
+  .marketplace-heading h2 {
+    font-size: 24px;
+  }
+
+  .results-title h3 {
+    font-size: 21px;
+  }
+
+  .results-heading {
+    padding: 18px;
+  }
+
+  .sort-container {
+    width: 100%;
+  }
+
+  .sort-container select {
+    width: 100%;
+  }
+
+  .edit-consultant-form {
+    padding: 18px;
   }
 }

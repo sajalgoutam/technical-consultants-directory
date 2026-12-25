@@ -1,23 +1,21 @@
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import consultants from "../data/consultants";
+import {
+  fetchConsultantById,
+  submitConsultantInquiry
+} from "../api/consultantsApi";
 import "./ConsultantProfile.css";
 
 function ConsultantProfile() {
   const { id } = useParams();
 
-  const [consultantList] = useState(() => {
-    try {
-      const saved = localStorage.getItem("consultants");
-      return saved ? JSON.parse(saved) : consultants;
-    } catch (error) {
-      console.error("Error loading consultants:", error);
-      return consultants;
-    }
-  });
+  const [consultant, setConsultant] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   const [showContactForm, setShowContactForm] = useState(false);
+  const [isSending, setIsSending] = useState(false);
 
   const [formData, setFormData] = useState({
     name: "",
@@ -25,14 +23,48 @@ function ConsultantProfile() {
     message: ""
   });
 
-  const consultant = consultantList.find(
-    (item) => String(item.id) === String(id)
-  );
+  useEffect(() => {
+    let active = true;
+
+    async function loadConsultant() {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchConsultantById(id);
+        if (active) {
+          setConsultant(data);
+        }
+      } catch (err) {
+        console.error("Error loading consultant:", err);
+        if (active) {
+          setConsultant(null);
+          setError(err.message || "Consultant not found");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadConsultant();
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="profile-not-found">
+        <h2>Loading Consultant Profile...</h2>
+        <Link to="/">Back to Home</Link>
+      </div>
+    );
+  }
 
   if (!consultant) {
     return (
       <div className="profile-not-found">
-        <h2>Consultant Not Found</h2>
+        <h2>{error || "Consultant Not Found"}</h2>
         <Link to="/">Back to Home</Link>
       </div>
     );
@@ -45,20 +77,35 @@ function ConsultantProfile() {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    alert(
-      `Thank you ${formData.name}! Your contact request for ${consultant.name} has been recorded in this demo.`
-    );
+    try {
+      setIsSending(true);
+      await submitConsultantInquiry({
+        consultantId: consultant.id,
+        name: formData.name,
+        email: formData.email,
+        message: formData.message
+      });
 
-    setFormData({
-      name: "",
-      email: "",
-      message: ""
-    });
+      alert(
+        `Thank you ${formData.name}! Your inquiry for ${consultant.name} has been saved.`
+      );
 
-    setShowContactForm(false);
+      setFormData({
+        name: "",
+        email: "",
+        message: ""
+      });
+
+      setShowContactForm(false);
+    } catch (err) {
+      console.error("Inquiry submit error:", err);
+      alert(err.message || "Failed to submit inquiry. Please try again.");
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -152,8 +199,8 @@ function ConsultantProfile() {
                 required
               />
 
-              <button type="submit">
-                Submit Request
+              <button type="submit" disabled={isSending}>
+                {isSending ? "Submitting..." : "Submit Request"}
               </button>
             </form>
 

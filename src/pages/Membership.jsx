@@ -1,20 +1,8 @@
 
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
+import { fetchMembershipPlans } from "../api/consultantsApi";
 import "./Membership.css";
-
-const consultantPlans = [
-  { name: "Basic", description: "For new consultants" },
-  { name: "Standard", description: "For growing professionals" },
-  { name: "Premium", description: "For experienced consultants" },
-  { name: "Exclusive", description: "For top-level consultants" }
-];
-
-const clientPlans = [
-  { name: "Basic", description: "For individuals and startups" },
-  { name: "Standard", description: "For growing businesses" },
-  { name: "Premium", description: "For active project owners" },
-  { name: "Enterprise", description: "For larger organizations" }
-];
 
 function PlanSection({ title, plans }) {
   return (
@@ -23,7 +11,7 @@ function PlanSection({ title, plans }) {
 
       <div className="plans-grid">
         {plans.map((plan, index) => (
-          <div className="plan-card" key={plan.name}>
+          <div className="plan-card" key={plan.id || plan.name}>
             <span className="plan-number">
               PLAN 0{index + 1}
             </span>
@@ -31,7 +19,7 @@ function PlanSection({ title, plans }) {
             <h3>{plan.name}</h3>
             <p>{plan.description}</p>
 
-            <h4>Custom Pricing</h4>
+            <h4>{plan.priceLabel || "Custom Pricing"}</h4>
 
             <Link to="/register" className="plan-button">
               Get Started →
@@ -44,6 +32,40 @@ function PlanSection({ title, plans }) {
 }
 
 function Membership() {
+  const [consultantPlans, setConsultantPlans] = useState([]);
+  const [clientPlans, setClientPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadPlans() {
+      setLoading(true);
+      setError("");
+      try {
+        const data = await fetchMembershipPlans();
+        if (active) {
+          setConsultantPlans(data.consultantPlans || []);
+          setClientPlans(data.clientPlans || []);
+        }
+      } catch (err) {
+        console.error("Error loading membership plans:", err);
+        if (active) {
+          setError("Unable to load membership plans. Please make sure the backend server is running.");
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    loadPlans();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="membership-page">
       <header className="membership-hero">
@@ -60,15 +82,28 @@ function Membership() {
       </header>
 
       <main className="membership-container">
-        <PlanSection
-          title="Consultant Membership Plans"
-          plans={consultantPlans}
-        />
+        {loading ? (
+          <section className="membership-section">
+            <h2>Loading membership plans...</h2>
+          </section>
+        ) : error ? (
+          <section className="membership-section">
+            <h2>Connection Error</h2>
+            <p>{error}</p>
+          </section>
+        ) : (
+          <>
+            <PlanSection
+              title="Consultant Membership Plans"
+              plans={consultantPlans}
+            />
 
-        <PlanSection
-          title="Client Membership Plans"
-          plans={clientPlans}
-        />
+            <PlanSection
+              title="Client Membership Plans"
+              plans={clientPlans}
+            />
+          </>
+        )}
       </main>
     </div>
   );

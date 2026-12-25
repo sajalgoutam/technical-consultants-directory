@@ -1,47 +1,62 @@
 
-/* Navbar */
+/* ================================
+   NAVBAR
+================================ */
+
 .navbar {
   width: 100%;
   min-height: 82px;
-  padding: 0 7%;
+  padding: 0 6%;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 25px;
-  background: #ffffff;
-  border-bottom: 1px solid #e5eaf2;
-  box-shadow: 0 4px 18px rgba(11, 31, 58, 0.06);
+  background: linear-gradient(110deg, #071a33, #0b1f3a, #123c70);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 5px 20px rgba(5, 20, 40, 0.2);
   position: sticky;
   top: 0;
   z-index: 1000;
 }
 
-/* Logo */
+/* ================================
+   LOGO
+================================ */
+
 .logo {
-  color: #0b1f3a;
-  font-size: 27px;
+  color: #ffffff;
+  font-size: 28px;
   font-weight: 800;
   text-decoration: none;
   letter-spacing: -1px;
   white-space: nowrap;
+  transition: opacity 0.3s ease;
 }
 
 .logo span {
-  color: #2563eb;
+  color: #60a5fa;
 }
 
-/* Navigation Links */
+.logo:hover {
+  opacity: 0.85;
+}
+
+/* ================================
+   NAVIGATION LINKS
+================================ */
+
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 25px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-.nav-links a {
-  color: #475569;
+.nav-links a,
+.nav-link-btn {
+  color: #dbeafe;
   text-decoration: none;
   font-size: 14px;
   font-weight: 600;
@@ -49,30 +64,56 @@
   position: relative;
 }
 
-.nav-links a:hover {
-  color: #2563eb;
+.nav-links a:hover,
+.nav-link-btn:hover {
+  color: #60a5fa;
 }
 
-.nav-links a::after {
+/* Animated underline */
+
+.nav-links a::after,
+.nav-link-btn::after {
   content: "";
   position: absolute;
   left: 0;
   bottom: -7px;
   width: 0;
   height: 2px;
-  background: #2563eb;
+  background: #60a5fa;
+  border-radius: 5px;
   transition: width 0.3s ease;
 }
 
-.nav-links a:hover::after {
+.nav-links a:hover::after,
+.nav-link-btn:hover::after {
   width: 100%;
 }
 
-/* Navbar Buttons */
+/* Home button */
+
+.nav-link-btn {
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* ================================
+   LOGIN & REGISTER BUTTONS
+================================ */
+
 .nav-buttons {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.nav-user-greeting {
+  color: #dbeafe;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .login-btn,
@@ -87,32 +128,56 @@
 
 .login-btn {
   background: transparent;
-  color: #0b1f3a;
-  border: 1px solid #cbd5e1;
+  color: #ffffff;
+  border: 1px solid #93b4e8;
 }
 
 .login-btn:hover {
-  border-color: #2563eb;
-  color: #2563eb;
-}
-
-.register-btn {
-  background: #0b1f3a;
-  color: #ffffff;
-  border: 1px solid #0b1f3a;
-}
-
-.register-btn:hover {
-  background: #2563eb;
-  border-color: #2563eb;
+  background: #ffffff;
+  color: #0b1f3a;
+  border-color: #ffffff;
   transform: translateY(-2px);
 }
 
-/* Responsive Navbar */
+.register-btn {
+  background: #2563eb;
+  color: #ffffff;
+  border: 1px solid #2563eb;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+}
+
+.register-btn:hover {
+  background: #60a5fa;
+  border-color: #60a5fa;
+  color: #071a33;
+  transform: translateY(-2px);
+  box-shadow: 0 7px 16px rgba(37, 99, 235, 0.3);
+}
+
+/* ================================
+   RESPONSIVE NAVBAR
+================================ */
+
+@media (max-width: 1100px) {
+  .navbar {
+    padding: 18px 4%;
+    flex-wrap: wrap;
+  }
+
+  .nav-links {
+    gap: 17px;
+  }
+
+  .nav-links a,
+  .nav-link-btn {
+    font-size: 13px;
+  }
+}
+
 @media (max-width: 900px) {
   .navbar {
-    padding: 18px 5%;
-    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 18px;
   }
 
   .nav-links {
@@ -121,43 +186,47 @@
     justify-content: center;
     flex-wrap: wrap;
     gap: 20px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
   }
 }
 
 @media (max-width: 550px) {
   .navbar {
-    justify-content: center;
-    gap: 16px;
+    padding: 16px 4%;
+    gap: 14px;
   }
 
   .logo {
-    font-size: 24px;
+    font-size: 23px;
   }
 
   .nav-links {
     gap: 15px;
   }
 
-  .nav-links a {
+  .nav-links a,
+  .nav-link-btn {
     font-size: 12px;
   }
 
   .nav-buttons {
-    gap: 8px;
+    gap: 7px;
   }
 
   .login-btn,
   .register-btn {
-    padding: 9px 13px;
+    padding: 9px 12px;
     font-size: 12px;
   }
 }
 
-.nav-link-btn {
-  background: none;
-  border: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  padding: 0;
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar *,
+  .navbar *::before,
+  .navbar *::after {
+    transition: none;
+  }
 }
