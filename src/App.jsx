@@ -6,6 +6,8 @@ import Footer from "./components/Footer";
 import SearchBar from "./components/SearchBar";
 import CategorySidebar from "./components/CategorySidebar";
 import ConsultantCard from "./components/ConsultantCard";
+import AiAssistantWidget from "./components/AiAssistantWidget";
+import { Pagination } from "./components/dashboard/DashboardWidgets";
 
 import ContactUs from "./pages/ContactUs";
 import FAQ from "./pages/FAQ";
@@ -18,6 +20,8 @@ import ClientProjectPosting from "./pages/ClientProjectPosting";
 import ConsultationBooking from "./pages/ConsultationBooking";
 import CaseStudies from "./pages/CaseStudies";
 import ConsultantDashboard from "./pages/ConsultantDashboard";
+import GetMatched from "./pages/GetMatched";
+import Messages from "./pages/Messages";
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
 import Register from "./pages/Register";
@@ -87,6 +91,25 @@ function matchesBudgetRange(rateValue, selectedBudget) {
   return true;
 }
 
+function matchesExperienceRange(expString, selectedExp) {
+  if (!selectedExp) return true;
+  const years = parseFloat(expString) || 0;
+  if (selectedExp === "0-2 Years") return years <= 2;
+  if (selectedExp === "2-4 Years") return years > 2 && years <= 4;
+  if (selectedExp === "4-6 Years") return years > 4 && years <= 6;
+  if (selectedExp === "6+ Years") return years > 6;
+  return true;
+}
+
+const PLAN_RANK = {
+  "Exclusive Partner": 5,
+  Exclusive: 5,
+  Premium: 4,
+  Verified: 3,
+  Standard: 2,
+  Basic: 1
+};
+
 /* =====================================
    REUSABLE CONSULTANT DIRECTORY SECTION
 ===================================== */
@@ -104,7 +127,13 @@ function ConsultantDirectory({
   setSelectedLocation,
   selectedAvailability = "",
   setSelectedAvailability,
-  sortOption = "default",
+  selectedExperience = "",
+  setSelectedExperience,
+  selectedLanguage = "",
+  setSelectedLanguage,
+  selectedPlan = "",
+  setSelectedPlan,
+  sortOption = "relevance",
   setSortOption,
   showActions = false,
   onEdit,
@@ -112,6 +141,9 @@ function ConsultantDirectory({
   onClearAll,
   children
 }) {
+  const [page, setPage] = useState(1);
+  const pageSize = 6;
+
   const availableSkills = useMemo(() => {
     const set = new Set();
     consultantList.forEach((c) => {
@@ -130,11 +162,30 @@ function ConsultantDirectory({
     return Array.from(set).sort();
   }, [consultantList]);
 
+  const availableLanguages = useMemo(() => {
+    const set = new Set();
+    consultantList.forEach((c) => {
+      (Array.isArray(c.languages) && c.languages.length ? c.languages : ["English", "Hindi"]).forEach((l) => {
+        if (l) set.add(String(l).trim());
+      });
+    });
+    return Array.from(set).sort();
+  }, [consultantList]);
+
+  const availablePlans = useMemo(() => {
+    const set = new Set();
+    consultantList.forEach((c) => {
+      if (c.plan) set.add(String(c.plan).trim());
+    });
+    return Array.from(set).sort();
+  }, [consultantList]);
+
   const filteredConsultants = useMemo(() => {
     const searchText = search.toLowerCase().trim();
 
     return consultantList.filter((consultant) => {
       const skills = Array.isArray(consultant.skills) ? consultant.skills : [];
+      const languages = Array.isArray(consultant.languages) && consultant.languages.length ? consultant.languages : ["English", "Hindi"];
 
       const matchesSearch =
         !searchText ||
@@ -155,15 +206,26 @@ function ConsultantDirectory({
         !selectedAvailability ||
         String(consultant.availability || "Available").toLowerCase() === selectedAvailability.toLowerCase();
 
+      const matchesLanguage =
+        !selectedLanguage ||
+        languages.some((l) => String(l).toLowerCase() === selectedLanguage.toLowerCase());
+
+      const matchesPlan =
+        !selectedPlan ||
+        String(consultant.plan || "").toLowerCase() === selectedPlan.toLowerCase();
+
+      const matchesExp = matchesExperienceRange(consultant.experience, selectedExperience);
       const matchesBudget = matchesBudgetRange(consultant.hourlyRate, selectedBudget);
 
-      return matchesSearch && matchesSkill && matchesLocation && matchesAvailability && matchesBudget;
+      return matchesSearch && matchesSkill && matchesLocation && matchesAvailability && matchesLanguage && matchesPlan && matchesExp && matchesBudget;
     });
-  }, [consultantList, search, selectedSkill, selectedLocation, selectedAvailability, selectedBudget]);
+  }, [consultantList, search, selectedSkill, selectedLocation, selectedAvailability, selectedLanguage, selectedPlan, selectedExperience, selectedBudget]);
 
   const sortedConsultants = useMemo(() => {
     return [...filteredConsultants].sort((a, b) => {
       switch (sortOption) {
+        case "membership":
+          return (PLAN_RANK[b.plan] || 0) - (PLAN_RANK[a.plan] || 0);
         case "price-low":
           return Number(a.hourlyRate || 0) - Number(b.hourlyRate || 0);
         case "price-high":
@@ -172,26 +234,39 @@ function ConsultantDirectory({
           return parseFloat(b.experience || 0) - parseFloat(a.experience || 0);
         case "rating":
           return Number(b.rating || 0) - Number(a.rating || 0);
+        case "relevance":
         default:
-          return 0;
+          return (PLAN_RANK[b.plan] || 0) * 10 + Number(b.rating || 0) - ((PLAN_RANK[a.plan] || 0) * 10 + Number(a.rating || 0));
       }
     });
   }, [filteredConsultants, sortOption]);
+
+  const totalPages = Math.max(1, Math.ceil(sortedConsultants.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedConsultants = sortedConsultants.slice((safePage - 1) * pageSize, safePage * pageSize);
 
   return (
     <div className="marketplace-layout">
       <CategorySidebar
         selectedSkill={selectedSkill}
-        setSelectedSkill={setSelectedSkill}
+        setSelectedSkill={(v) => { setSelectedSkill?.(v); setPage(1); }}
         selectedBudget={selectedBudget}
-        setSelectedBudget={setSelectedBudget}
+        setSelectedBudget={(v) => { setSelectedBudget?.(v); setPage(1); }}
         selectedLocation={selectedLocation}
-        setSelectedLocation={setSelectedLocation}
+        setSelectedLocation={(v) => { setSelectedLocation?.(v); setPage(1); }}
         selectedAvailability={selectedAvailability}
-        setSelectedAvailability={setSelectedAvailability}
+        setSelectedAvailability={(v) => { setSelectedAvailability?.(v); setPage(1); }}
+        selectedExperience={selectedExperience}
+        setSelectedExperience={setSelectedExperience ? (v) => { setSelectedExperience(v); setPage(1); } : undefined}
+        selectedLanguage={selectedLanguage}
+        setSelectedLanguage={setSelectedLanguage ? (v) => { setSelectedLanguage(v); setPage(1); } : undefined}
+        selectedPlan={selectedPlan}
+        setSelectedPlan={setSelectedPlan ? (v) => { setSelectedPlan(v); setPage(1); } : undefined}
         availableSkills={availableSkills}
         availableLocations={availableLocations}
-        onClearAll={onClearAll}
+        availableLanguages={availableLanguages}
+        availablePlans={availablePlans}
+        onClearAll={() => { setPage(1); onClearAll?.(); }}
       />
 
       <div className="consultant-results">
@@ -215,13 +290,14 @@ function ConsultantDirectory({
           <select
             id="sort-consultants"
             value={sortOption}
-            onChange={(e) => setSortOption(e.target.value)}
+            onChange={(e) => { setSortOption(e.target.value); setPage(1); }}
           >
-            <option value="default">Default</option>
+            <option value="relevance">Relevance</option>
+            <option value="experience">Experience: Highest First</option>
+            <option value="membership">Membership Tier</option>
+            <option value="rating">Rating: Highest First</option>
             <option value="price-low">Price: Low to High</option>
             <option value="price-high">Price: High to Low</option>
-            <option value="experience">Experience: Highest First</option>
-            <option value="rating">Rating: Highest First</option>
           </select>
         </div>
 
@@ -237,18 +313,21 @@ function ConsultantDirectory({
             <h3>Database Connection Error</h3>
             <p>{apiError}</p>
           </div>
-        ) : sortedConsultants.length > 0 ? (
-          <div className="consultant-grid">
-            {sortedConsultants.map((consultant) => (
-              <ConsultantCard
-                key={consultant.id}
-                consultant={consultant}
-                onEdit={showActions ? onEdit : undefined}
-                onDelete={showActions ? onDelete : undefined}
-                showActions={showActions}
-              />
-            ))}
-          </div>
+        ) : pagedConsultants.length > 0 ? (
+          <>
+            <div className="consultant-grid">
+              {pagedConsultants.map((consultant) => (
+                <ConsultantCard
+                  key={consultant.id}
+                  consultant={consultant}
+                  onEdit={showActions ? onEdit : undefined}
+                  onDelete={showActions ? onDelete : undefined}
+                  showActions={showActions}
+                />
+              ))}
+            </div>
+            <Pagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+          </>
         ) : (
           <div className="empty-results">
             <h3>No consultants found</h3>
@@ -272,7 +351,10 @@ function Home() {
   const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedBudget, setSelectedBudget] = useState("");
   const [selectedAvailability, setSelectedAvailability] = useState("");
-  const [sortOption, setSortOption] = useState("default");
+  const [selectedExperience, setSelectedExperience] = useState("");
+  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState("");
+  const [sortOption, setSortOption] = useState("relevance");
 
   const [stats, setStats] = useState(null);
   const [caseStudies, setCaseStudies] = useState([]);
@@ -539,12 +621,21 @@ function Home() {
             setSelectedLocation={setSelectedLocation}
             selectedAvailability={selectedAvailability}
             setSelectedAvailability={setSelectedAvailability}
+            selectedExperience={selectedExperience}
+            setSelectedExperience={setSelectedExperience}
+            selectedLanguage={selectedLanguage}
+            setSelectedLanguage={setSelectedLanguage}
+            selectedPlan={selectedPlan}
+            setSelectedPlan={setSelectedPlan}
             sortOption={sortOption}
             setSortOption={setSortOption}
             showActions={true}
             onEdit={handleEdit}
             onDelete={handleDelete}
-            onClearAll={() => setSearch("")}
+            onClearAll={() => {
+              setSearch("");
+              setSortOption("relevance");
+            }}
           >
             {editingConsultant !== null && (
               <form className="edit-consultant-form" onSubmit={handleUpdate}>
@@ -720,16 +811,32 @@ function Home() {
 ===================================== */
 
 function FindConsultants() {
-  const [searchParams] = useSearchParams();
-  const initialSkill = searchParams.get("skill") || "";
-
+  const [searchParams, setSearchParams] = useSearchParams();
   const { consultantList, loading, apiError } = useConsultantData();
-  const [search, setSearch] = useState("");
-  const [selectedSkill, setSelectedSkill] = useState(initialSkill);
-  const [selectedBudget, setSelectedBudget] = useState("");
-  const [selectedLocation, setSelectedLocation] = useState("");
-  const [selectedAvailability, setSelectedAvailability] = useState("");
-  const [sortOption, setSortOption] = useState("default");
+
+  const [search, setSearch] = useState(searchParams.get("q") || "");
+  const [selectedSkill, setSelectedSkill] = useState(searchParams.get("skill") || "");
+  const [selectedBudget, setSelectedBudget] = useState(searchParams.get("budget") || "");
+  const [selectedLocation, setSelectedLocation] = useState(searchParams.get("location") || "");
+  const [selectedAvailability, setSelectedAvailability] = useState(searchParams.get("availability") || "");
+  const [selectedExperience, setSelectedExperience] = useState(searchParams.get("experience") || "");
+  const [selectedLanguage, setSelectedLanguage] = useState(searchParams.get("language") || "");
+  const [selectedPlan, setSelectedPlan] = useState(searchParams.get("plan") || "");
+  const [sortOption, setSortOption] = useState(searchParams.get("sort") || "relevance");
+
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (search) next.set("q", search);
+    if (selectedSkill) next.set("skill", selectedSkill);
+    if (selectedBudget) next.set("budget", selectedBudget);
+    if (selectedLocation) next.set("location", selectedLocation);
+    if (selectedAvailability) next.set("availability", selectedAvailability);
+    if (selectedExperience) next.set("experience", selectedExperience);
+    if (selectedLanguage) next.set("language", selectedLanguage);
+    if (selectedPlan) next.set("plan", selectedPlan);
+    if (sortOption && sortOption !== "relevance") next.set("sort", sortOption);
+    setSearchParams(next, { replace: true });
+  }, [search, selectedSkill, selectedBudget, selectedLocation, selectedAvailability, selectedExperience, selectedLanguage, selectedPlan, sortOption, setSearchParams]);
 
   const availableLocations = useMemo(() => {
     const set = new Set();
@@ -746,7 +853,7 @@ function FindConsultants() {
         <div className="tc-page-hero-inner">
           <span className="tc-eyebrow">TechConsult Expert Directory</span>
           <h1>Find the Right Technical Expert</h1>
-          <p>Search, compare, and connect directly with vetted specialists across stacks.</p>
+          <p>Search, filter across 7 criteria, sort, and share synced filter URLs directly.</p>
           <SearchBar
             search={search}
             setSearch={setSearch}
@@ -774,9 +881,18 @@ function FindConsultants() {
           setSelectedLocation={setSelectedLocation}
           selectedAvailability={selectedAvailability}
           setSelectedAvailability={setSelectedAvailability}
+          selectedExperience={selectedExperience}
+          setSelectedExperience={setSelectedExperience}
+          selectedLanguage={selectedLanguage}
+          setSelectedLanguage={setSelectedLanguage}
+          selectedPlan={selectedPlan}
+          setSelectedPlan={setSelectedPlan}
           sortOption={sortOption}
           setSortOption={setSortOption}
-          onClearAll={() => setSearch("")}
+          onClearAll={() => {
+            setSearch("");
+            setSortOption("relevance");
+          }}
         />
       </main>
 
@@ -791,27 +907,32 @@ function FindConsultants() {
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/find-consultants" element={<FindConsultants />} />
-      <Route path="/categories" element={<Categories />} />
-      <Route path="/projects" element={<ProjectListings />} />
-      <Route path="/case-studies" element={<CaseStudies />} />
-      <Route path="/about" element={<AboutUs />} />
-      <Route path="/membership" element={<Membership />} />
-      <Route path="/contact" element={<ContactUs />} />
-      <Route path="/faq" element={<FAQ />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/add-consultant" element={<AddConsultant />} />
-      <Route path="/client-project-posting" element={<ClientProjectPosting />} />
-      <Route path="/consultation-booking" element={<ConsultationBooking />} />
-      <Route path="/dashboard" element={<ConsultantDashboard />} />
-      <Route path="/dashboard/:role" element={<ConsultantDashboard />} />
-      <Route path="/consultant/:id" element={<ConsultantProfile />} />
-    </Routes>
+    <>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/find-consultants" element={<FindConsultants />} />
+        <Route path="/get-matched" element={<GetMatched />} />
+        <Route path="/messages" element={<Messages />} />
+        <Route path="/categories" element={<Categories />} />
+        <Route path="/projects" element={<ProjectListings />} />
+        <Route path="/case-studies" element={<CaseStudies />} />
+        <Route path="/about" element={<AboutUs />} />
+        <Route path="/membership" element={<Membership />} />
+        <Route path="/contact" element={<ContactUs />} />
+        <Route path="/faq" element={<FAQ />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/add-consultant" element={<AddConsultant />} />
+        <Route path="/client-project-posting" element={<ClientProjectPosting />} />
+        <Route path="/consultation-booking" element={<ConsultationBooking />} />
+        <Route path="/dashboard" element={<ConsultantDashboard />} />
+        <Route path="/dashboard/:role" element={<ConsultantDashboard />} />
+        <Route path="/consultant/:id" element={<ConsultantProfile />} />
+      </Routes>
+      <AiAssistantWidget />
+    </>
   );
 }
 

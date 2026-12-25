@@ -446,8 +446,20 @@ router.post("/match-requests", async (req, res) => {
 /* ---------- DIRECT MESSAGES ---------- */
 router.get("/messages", async (req, res) => {
   try {
-    const [rows] = await pool.query("SELECT * FROM direct_messages ORDER BY created_at DESC");
-    res.json(rows.map((m) => ({ id: m.id, senderRole: m.sender_role, senderName: m.sender_name, recipientRole: m.recipient_role, recipientName: m.recipient_name, subject: m.subject, body: m.body, createdAt: m.created_at })));
+    const [rows] = await pool.query("SELECT * FROM direct_messages ORDER BY created_at ASC");
+    res.json(
+      rows.map((m) => ({
+        id: m.id,
+        senderRole: m.sender_role,
+        senderName: m.sender_name,
+        recipientRole: m.recipient_role,
+        recipientName: m.recipient_name,
+        subject: m.subject,
+        body: m.body,
+        isRead: Boolean(m.is_read),
+        createdAt: m.created_at,
+      }))
+    );
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -460,10 +472,269 @@ router.post("/messages", async (req, res) => {
   }
   try {
     const [result] = await pool.query(
-      "INSERT INTO direct_messages (sender_role, sender_name, recipient_role, recipient_name, subject, body) VALUES (?, ?, ?, ?, ?, ?)",
+      "INSERT INTO direct_messages (sender_role, sender_name, recipient_role, recipient_name, subject, body, is_read) VALUES (?, ?, ?, ?, ?, ?, 0)",
       [senderRole, senderName.trim(), recipientRole, recipientName.trim(), subject.trim(), body.trim()]
     );
     res.status(201).json({ id: result.insertId, message: "Message sent" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put("/messages/read", async (req, res) => {
+  const { peerName } = req.body;
+  try {
+    if (peerName) {
+      await pool.query("UPDATE direct_messages SET is_read = 1 WHERE sender_name = ? OR recipient_name = ?", [peerName, peerName]);
+    } else {
+      await pool.query("UPDATE direct_messages SET is_read = 1");
+    }
+    res.json({ message: "Messages marked as read" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ---------- BOOKING RESCHEDULE & PAYMENT ---------- */
+router.put("/bookings/:id/reschedule", async (req, res) => {
+  const id = Number(req.params.id);
+  const { bookingDate, timeSlot } = req.body;
+  if (!id || !bookingDate || !timeSlot) {
+    return res.status(400).json({ error: "Booking date and time slot are required" });
+  }
+  try {
+    const [result] = await pool.query(
+      "UPDATE bookings SET booking_date = ?, time_slot = ?, status = 'Confirmed' WHERE id = ?",
+      [String(bookingDate).trim(), String(timeSlot).trim(), id]
+    );
+    if (result.affectedRows === 0) return res.status(404).json({ error: "Booking not found" });
+    res.json({ message: "Booking rescheduled successfully" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put("/bookings/:id/payment", async (req, res) => {
+  const id = Number(req.params.id);
+  try {
+    const [[b]] = await pool.query(
+      "SELECT b.*, c.name AS consultant_name FROM bookings b JOIN consultants c ON c.id = b.consultant_id WHERE b.id = ?",
+      [id]
+    );
+    if (!b) return res.status(404).json({ error: "Booking not found" });
+    await pool.query("UPDATE bookings SET payment_status = 'Paid' WHERE id = ?", [id]);
+    await pool.query(
+      "INSERT INTO payments (user_role, user_id, user_name, payment_type, description, amount, status) VALUES ('client', 0, ?, 'Booking', ?, ?, 'Paid')",
+      [b.client_name, `Consultation payment #${b.id} with ${b.consultant_name}`, Number(b.fee_amount) || 0]
+    );
+    res.json({ message: "Payment completed successfully", paymentStatus: "Paid" });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ---------- MATCH RECOMMENDATIONS ENGINE ---------- */
+function scoreConsultants(rows, criteria = {}) {
+  const reqSkills = parseArr(criteria.skills).map((s) => s.toLowerCase());
+  const reqLang = String(criteria.language || "").toLowerCase().trim();
+  const reqLoc = String(criteria.location || "").toLowerCase().trim();
+  const reqAvail = String(criteria.availability || "").toLowerCase().trim();
+  const maxRate = Number(criteria.maxHourlyRate) || 0;
+  const descWords = String(criteria.description || "").toLowerCase().split(/\W+/).filter((w) => w.length > 3);
+
+  return rows
+    .map((row) => {
+      const skills = parseArr(row.skills);
+      const langs = parseArr(row.languages);
+      const normalizedLangs = (langs.length ? langs : ["English", "Hindi"]).map((l) => l.toLowerCase());
+      const haystack = `${row.name} ${row.title} ${skills.join(" ")} ${row.bio || ""}`.toLowerCase();
+
+      let score = 20;
+      const reasons = [];
+
+      const matchedSkills = skills.filter((s) =>
+        reqSkills.some((rs) => s.toLowerCase().includes(rs) || rs.includes(s.toLowerCase()))
+      );
+      if (matchedSkills.length > 0) {
+        score += Math.min(45, matchedSkills.length * 18);
+        reasons.push(`Matches required skills: ${matchedSkills.join(", ")}`);
+      }
+
+      if (maxRate > 0) {
+        if (Number(row.hourly_rate) <= maxRate) {
+          score += 15;
+          reasons.push(`Within budget ($${Number(row.hourly_rate)}/hr ≤ $${maxRate}/hr)`);
+        } else {
+          score -= 10;
+        }
+      }
+
+      if (reqLang && normalizedLangs.some((l) => l.includes(reqLang))) {
+        score += 10;
+        reasons.push(`Speaks ${criteria.language}`);
+      }
+
+      if (reqLoc && String(row.location || "").toLowerCase().includes(reqLoc)) {
+        score += 10;
+        reasons.push(`Located in ${row.location}`);
+      }
+
+      if (reqAvail && String(row.availability || "Available").toLowerCase() === reqAvail) {
+        score += 10;
+        reasons.push(`Availability: ${row.availability}`);
+      } else if (!reqAvail && String(row.availability || "Available").toLowerCase() === "available") {
+        score += 5;
+        reasons.push("Available immediately");
+      }
+
+      if (descWords.length > 0 && descWords.some((w) => haystack.includes(w))) {
+        score += 8;
+      }
+
+      score += Math.min(10, Math.round(Number(row.rating) * 2));
+      const finalScore = Math.max(15, Math.min(99, score));
+
+      if (reasons.length === 0) {
+        reasons.push(`Strong ${row.title} background (${row.experience})`);
+      }
+
+      return {
+        id: row.id,
+        name: row.name,
+        photo: row.photo || "",
+        title: row.title,
+        skills,
+        experience: row.experience,
+        location: row.location,
+        hourlyRate: Number(row.hourly_rate),
+        plan: row.plan,
+        rating: Number(row.rating),
+        availability: row.availability || "Available",
+        languages: langs.length ? langs : ["English", "Hindi"],
+        isVerified: Boolean(row.is_verified),
+        matchScore: finalScore,
+        reasons,
+      };
+    })
+    .sort((a, b) => b.matchScore - a.matchScore || b.rating - a.rating);
+}
+
+router.post("/match-recommendations", async (req, res) => {
+  const { skills, language, location, availability, budgetBracket, description, clientPlan = "Client Free" } = req.body;
+  const isEnterprise = String(clientPlan).toLowerCase().includes("enterprise");
+  const limit = isEnterprise ? 5 : 3;
+
+  let maxHourlyRate = 0;
+  if (budgetBracket === "Under $25") maxHourlyRate = 24;
+  else if (budgetBracket === "$25-$50") maxHourlyRate = 50;
+  else if (budgetBracket === "$50-$100") maxHourlyRate = 100;
+  else if (budgetBracket === "$100-$200") maxHourlyRate = 200;
+
+  try {
+    const [rows] = await pool.query("SELECT * FROM consultants ORDER BY rating DESC");
+    const scored = scoreConsultants(rows, { skills, language, location, availability, maxHourlyRate, description });
+    res.json({
+      limit,
+      isEnterprise,
+      matches: scored.slice(0, limit),
+      totalCandidates: rows.length,
+    });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/* ---------- CLAUDE AI ASSISTANT (LIVE DIRECTORY) ---------- */
+router.post("/assistant/chat", async (req, res) => {
+  const message = String(req.body.message || "").trim();
+  if (!message) return res.status(400).json({ error: "Message is required" });
+
+  try {
+    const [rows] = await pool.query("SELECT * FROM consultants ORDER BY rating DESC");
+    const lower = message.toLowerCase();
+
+    // Extract structured requirements from user prompt
+    const knownSkills = ["java", "spring boot", "mysql", "python", "django", "flask", "rest api", "react", "javascript", "css", "html", "aws", "azure", "cloud", "devops", "hibernate"];
+    const detectedSkills = knownSkills.filter((k) => lower.includes(k));
+    const priceMatch = lower.match(/\$\s*(\d+)|under\s*(\d+)|below\s*(\d+)|budget\s*(\d+)/);
+    const maxHourlyRate = priceMatch ? Number(priceMatch[1] || priceMatch[2] || priceMatch[3] || priceMatch[4]) : 0;
+
+    const knownLocations = ["nagpur", "pune", "mumbai", "bangalore", "remote"];
+    const detectedLocation = knownLocations.find((loc) => lower.includes(loc)) || "";
+
+    const wantsLead = /\b(lead|hire|post|create|project|request|connect)\b/i.test(message);
+
+    const ranked = scoreConsultants(rows, {
+      skills: detectedSkills,
+      maxHourlyRate,
+      location: detectedLocation,
+      availability: lower.includes("available") ? "Available" : "",
+      description: message,
+    }).slice(0, 3);
+
+    let reply = "";
+    const anthropicKey = process.env.ANTHROPIC_API_KEY;
+    if (anthropicKey) {
+      try {
+        const aiRes = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-api-key": anthropicKey,
+            "anthropic-version": "2023-06-01",
+          },
+          body: JSON.stringify({
+            model: "claude-3-5-sonnet-20241022",
+            max_tokens: 300,
+            system: "You are the TechConsult Assistant. Recommend ONLY from the provided live MySQL consultants JSON. Be concise and explain why they match.",
+            messages: [
+              {
+                role: "user",
+                content: `Client request: "${message}"\nTop live consultants: ${JSON.stringify(ranked)}`,
+              },
+            ],
+          }),
+        });
+        if (aiRes.ok) {
+          const aiJson = await aiRes.json();
+          reply = aiJson?.content?.[0]?.text || "";
+        }
+      } catch {
+        // Fallback to live DB explanation below
+      }
+    }
+
+    if (!reply) {
+      const filtersUsed = [
+        detectedSkills.length ? `skills (${detectedSkills.join(", ")})` : null,
+        maxHourlyRate ? `budget ≤ $${maxHourlyRate}/hr` : null,
+        detectedLocation ? `location (${detectedLocation})` : null,
+      ].filter(Boolean);
+
+      reply =
+        filtersUsed.length > 0
+          ? `Based on our live MySQL directory matching ${filtersUsed.join(", ")}, here are my top ${ranked.length} recommendations:`
+          : `I searched all ${rows.length} live consultants in our directory and picked the highest-rated experts for your request:`;
+    }
+
+    const proposedLead = wantsLead
+      ? {
+          title: `AI Inquiry: ${detectedSkills.length ? detectedSkills.join(", ").toUpperCase() : "Technical Consultation"}`,
+          clientName: req.body.clientName || "TechConsult Client",
+          category: detectedSkills[0] ? detectedSkills[0].charAt(0).toUpperCase() + detectedSkills[0].slice(1) : "General",
+          budget: maxHourlyRate ? `Up to $${maxHourlyRate}/hr` : "Flexible",
+          location: detectedLocation ? detectedLocation.charAt(0).toUpperCase() + detectedLocation.slice(1) : "Remote",
+          description: message,
+          costCredits: 2,
+        }
+      : null;
+
+    res.json({
+      reply,
+      recommendations: ranked,
+      proposedLead,
+      source: anthropicKey && reply ? "claude-api" : "live-mysql-engine",
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

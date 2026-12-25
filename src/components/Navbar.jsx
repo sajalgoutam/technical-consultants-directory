@@ -61,6 +61,16 @@ function Navbar() {
           </Link>
         </li>
         <li>
+          <Link to="/get-matched" className={isActive("/get-matched")}>
+            Get Matched
+          </Link>
+        </li>
+        <li>
+          <Link to="/messages" className={isActive("/messages")}>
+            Messages
+          </Link>
+        </li>
+        <li>
           <Link to="/categories" className={isActive("/categories")}>
             Categories
           </Link>

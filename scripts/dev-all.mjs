@@ -1,16 +1,14 @@
 import { spawn } from "node:child_process";
 
 const isWin = process.platform === "win32";
-const npmCmd = isWin ? "npm.cmd" : "npm";
 
 const backend = spawn(process.execPath, ["server/index.js"], {
   stdio: "inherit",
 });
 
-const frontend = spawn(npmCmd, ["run", "dev"], {
-  stdio: "inherit",
-  shell: isWin,
-});
+const frontend = isWin
+  ? spawn("npm run dev", { stdio: "inherit", shell: true })
+  : spawn("npm", ["run", "dev"], { stdio: "inherit" });
 
 function shutdown() {
   backend.kill();

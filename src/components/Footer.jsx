@@ -29,6 +29,8 @@ function Footer() {
           <h3>Directory</h3>
           <Link to="/">Home</Link>
           <Link to="/find-consultants">Find Consultants</Link>
+          <Link to="/get-matched">Get Matched</Link>
+          <Link to="/messages">Messages</Link>
           <Link to="/categories">Categories</Link>
           <Link to="/projects">Project Listings</Link>
           <Link to="/case-studies">Case Studies</Link>

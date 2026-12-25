@@ -28,6 +28,8 @@ export const deletePortfolioItem = (id) => req(`/portfolio/${id}`, { method: "DE
 
 // Bookings & Projects
 export const updateBookingStatus = (id, status) => req(`/bookings/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) });
+export const rescheduleBooking = (id, bookingDate, timeSlot) => req(`/bookings/${id}/reschedule`, { method: "PUT", body: JSON.stringify({ bookingDate, timeSlot }) });
+export const payBooking = (id) => req(`/bookings/${id}/payment`, { method: "PUT" });
 export const deleteBooking = (id) => req(`/bookings/${id}`, { method: "DELETE" });
 export const updateProjectStatus = (id, status) => req(`/projects/${id}/status`, { method: "PUT", body: JSON.stringify({ status }) });
 export const deleteProject = (id) => req(`/projects/${id}`, { method: "DELETE" });
@@ -56,6 +58,11 @@ export const createMatchRequest = (payload) => req("/match-requests", { method: 
 // Direct messages
 export const fetchDirectMessages = () => req("/messages");
 export const sendDirectMessage = (payload) => req("/messages", { method: "POST", body: JSON.stringify(payload) });
+export const markMessagesRead = (peerName) => req("/messages/read", { method: "PUT", body: JSON.stringify({ peerName }) });
+
+// Match recommendations & AI Assistant
+export const fetchMatchRecommendations = (payload) => req("/match-recommendations", { method: "POST", body: JSON.stringify(payload) });
+export const askAssistant = (message, clientName) => req("/assistant/chat", { method: "POST", body: JSON.stringify({ message, clientName }) });
 
 // Disputes
 export const fetchDisputes = () => req("/disputes");

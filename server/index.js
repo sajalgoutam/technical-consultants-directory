@@ -6,6 +6,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pool, testDbConnection } from "./db.js";
 import dashboardRoutes from "./dashboardRoutes.js";
+import commerceRoutes from "./commerceRoutes.js";
+import { startSubscriptionScheduler } from "./subscriptionJobs.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.join(__dirname, ".env") });
@@ -18,6 +20,7 @@ app.use(cors());
 // Higher limit to support base64 photo uploads (up to ~1 MB image)
 app.use(express.json({ limit: "2mb" }));
 app.use("/api", dashboardRoutes);
+app.use("/api", commerceRoutes);
 
 function parseJsonArray(value) {
   if (Array.isArray(value)) return value;
@@ -664,7 +667,7 @@ app.post("/api/projects", async (req, res) => {
 app.get("/api/bookings", async (req, res) => {
   try {
     const [rows] = await pool.query(
-      `SELECT b.*, c.name AS consultant_name
+      `SELECT b.*, c.name AS consultant_name, c.hourly_rate AS consultant_rate
        FROM bookings b
        JOIN consultants c ON c.id = b.consultant_id
        ORDER BY b.created_at DESC`
@@ -674,10 +677,14 @@ app.get("/api/bookings", async (req, res) => {
         id: b.id,
         consultantId: b.consultant_id,
         consultantName: b.consultant_name,
+        consultantRate: Number(b.consultant_rate) || 0,
         clientName: b.client_name,
         clientEmail: b.client_email,
         bookingDate: b.booking_date,
         timeSlot: b.time_slot,
+        durationMinutes: Number(b.duration_minutes) || 60,
+        feeAmount: Number(b.fee_amount) || 0,
+        paymentStatus: b.payment_status || "Pending",
         topic: b.topic,
         notes: b.notes || "",
         status: b.status,
@@ -692,24 +699,54 @@ app.get("/api/bookings", async (req, res) => {
 
 // Create consultation booking
 app.post("/api/bookings", async (req, res) => {
-  const { consultantId, clientName, clientEmail, bookingDate, timeSlot, topic, notes = "" } = req.body;
+  const {
+    consultantId,
+    clientName,
+    clientEmail,
+    bookingDate,
+    timeSlot,
+    durationMinutes = 60,
+    topic,
+    notes = "",
+    paymentStatus = "Pending",
+  } = req.body;
   const id = Number(consultantId);
+  const duration = Number(durationMinutes) === 30 ? 30 : 60;
 
   if (!Number.isInteger(id) || id <= 0 || !clientName || !clientEmail || !bookingDate || !timeSlot || !topic) {
     return res.status(400).json({ error: "Please fill in all required booking details" });
   }
 
   try {
+    const [[consultant]] = await pool.query("SELECT id, name, hourly_rate FROM consultants WHERE id = ?", [id]);
+    if (!consultant) {
+      return res.status(404).json({ error: "Consultant not found" });
+    }
+
+    const feeAmount = Math.round(Number(consultant.hourly_rate) * (duration / 60) * 100) / 100;
+    const validPayment = paymentStatus === "Paid" ? "Paid" : "Pending";
+
     const [result] = await pool.query(
-      `INSERT INTO bookings (consultant_id, client_name, client_email, booking_date, time_slot, topic, notes, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'Confirmed')`,
-      [id, String(clientName).trim(), String(clientEmail).trim(), String(bookingDate).trim(), String(timeSlot).trim(), String(topic).trim(), String(notes).trim()]
+      `INSERT INTO bookings (consultant_id, client_name, client_email, booking_date, time_slot, duration_minutes, fee_amount, payment_status, topic, notes, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed')`,
+      [id, String(clientName).trim(), String(clientEmail).trim(), String(bookingDate).trim(), String(timeSlot).trim(), duration, feeAmount, validPayment, String(topic).trim(), String(notes).trim()]
     );
+
+    if (validPayment === "Paid") {
+      await pool.query(
+        "INSERT INTO payments (user_role, user_id, user_name, payment_type, description, amount, status) VALUES ('client', 0, ?, 'Booking', ?, ?, 'Paid')",
+        [String(clientName).trim(), `${duration}-min session with ${consultant.name}: ${String(topic).trim()}`, feeAmount]
+      );
+    }
 
     res.status(201).json({
       id: result.insertId,
       message: "Consultation booked successfully",
       status: "Confirmed",
+      durationMinutes: duration,
+      feeAmount,
+      paymentStatus: validPayment,
+      consultantName: consultant.name,
     });
   } catch (error) {
     if (error.code === "ER_NO_REFERENCED_ROW_2") {
@@ -798,12 +835,23 @@ app.get("/api/stats", async (req, res) => {
   }
 });
 
-app.listen(PORT, async () => {
+const server = app.listen(PORT, async () => {
   console.log(`Server running on http://localhost:${PORT}`);
   try {
     await testDbConnection();
+    startSubscriptionScheduler();
   } catch (error) {
     console.error("MySQL connection failed:", error.message);
     console.error("Check server/.env credentials and make sure MySQL is running.");
   }
+});
+
+server.on("error", (error) => {
+  if (error.code === "EADDRINUSE") {
+    console.error(`Port ${PORT} is already in use by another backend instance.`);
+    console.error("Stop the existing process or run only the frontend (npm run dev).");
+    process.exit(0);
+  }
+  console.error("Server error:", error);
+  process.exit(1);
 });

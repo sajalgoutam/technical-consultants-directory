@@ -318,4 +318,8 @@
   .cta-banner {
     padding: 28px 22px;
   }
+
+  .msg-layout-grid {
+    grid-template-columns: 1fr !important;
+  }
 }
