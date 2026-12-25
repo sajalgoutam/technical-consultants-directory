@@ -1,10 +1,14 @@
 
 import { Link } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import "./Terms.css";
 
 function Terms() {
   return (
-    <div className="terms-page">
+    <>
+      <Navbar />
+      <div className="terms-page">
       <div className="terms-container">
 
         <Link to="/" className="terms-back">
@@ -67,6 +71,8 @@ function Terms() {
 
       </div>
     </div>
+    <Footer />
+    </>
   );
 }
 

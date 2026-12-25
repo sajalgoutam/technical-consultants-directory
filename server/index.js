@@ -17,23 +17,28 @@ app.use(cors());
 // Higher limit to support base64 photo uploads (up to ~1 MB image)
 app.use(express.json({ limit: "2mb" }));
 
-function parseSkills(skillsValue) {
-  if (Array.isArray(skillsValue)) return skillsValue;
-  if (typeof skillsValue === "string") {
+function parseJsonArray(value) {
+  if (Array.isArray(value)) return value;
+  if (typeof value === "string") {
     try {
-      const parsed = JSON.parse(skillsValue);
+      const parsed = JSON.parse(value);
       return Array.isArray(parsed) ? parsed : [];
     } catch {
-      return skillsValue
+      return value
         .split(",")
-        .map((skill) => skill.trim())
+        .map((item) => item.trim())
         .filter(Boolean);
     }
   }
   return [];
 }
 
+function parseSkills(skillsValue) {
+  return parseJsonArray(skillsValue);
+}
+
 function formatConsultant(row) {
+  const languages = parseJsonArray(row.languages);
   return {
     id: row.id,
     name: row.name,
@@ -45,6 +50,10 @@ function formatConsultant(row) {
     hourlyRate: Number(row.hourly_rate),
     plan: row.plan,
     rating: Number(row.rating),
+    availability: row.availability || "Available",
+    languages: languages.length > 0 ? languages : ["English", "Hindi"],
+    bio: row.bio || "",
+    createdAt: row.created_at || null,
   };
 }
 
@@ -86,6 +95,10 @@ app.get("/", (req, res) => {
       inquiries: "POST /api/inquiries",
       plans: "/api/plans",
       stats: "/api/stats",
+      projects: "/api/projects",
+      bookings: "/api/bookings",
+      reviews: "/api/consultants/:id/reviews",
+      caseStudies: "/api/case-studies",
     },
   });
 });
@@ -133,8 +146,22 @@ app.get("/api/consultants/:id", async (req, res) => {
 
 // Add new consultant
 app.post("/api/consultants", async (req, res) => {
-  const { name, photo = "", title, skills, experience, location, hourlyRate, plan = "Standard", rating = 0 } = req.body;
+  const {
+    name,
+    photo = "",
+    title,
+    skills,
+    experience,
+    location,
+    hourlyRate,
+    plan = "Standard",
+    rating = 0,
+    availability = "Available",
+    languages = ["English", "Hindi"],
+    bio = "",
+  } = req.body;
   const parsedSkills = parseSkills(skills);
+  const parsedLanguages = parseJsonArray(languages);
   const rate = Number(hourlyRate);
   const numericRating = Number(rating);
 
@@ -148,9 +175,22 @@ app.post("/api/consultants", async (req, res) => {
 
   try {
     const [result] = await pool.query(
-      `INSERT INTO consultants (name, photo, title, skills, experience, location, hourly_rate, plan, rating)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [name.trim(), photo, title.trim(), JSON.stringify(parsedSkills), experience.trim(), location.trim(), rate, plan, numericRating]
+      `INSERT INTO consultants (name, photo, title, skills, experience, location, hourly_rate, plan, rating, availability, languages, bio)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        name.trim(),
+        photo,
+        title.trim(),
+        JSON.stringify(parsedSkills),
+        experience.trim(),
+        location.trim(),
+        rate,
+        plan,
+        numericRating,
+        String(availability || "Available").trim(),
+        JSON.stringify(parsedLanguages.length > 0 ? parsedLanguages : ["English", "Hindi"]),
+        String(bio || "").trim(),
+      ]
     );
 
     const [rows] = await pool.query("SELECT * FROM consultants WHERE id = ?", [result.insertId]);
@@ -168,8 +208,21 @@ app.put("/api/consultants/:id", async (req, res) => {
     return res.status(400).json({ error: "Invalid consultant ID" });
   }
 
-  const { name, photo = "", title, skills, experience, location, hourlyRate, plan = "Standard" } = req.body;
+  const {
+    name,
+    photo = "",
+    title,
+    skills,
+    experience,
+    location,
+    hourlyRate,
+    plan = "Standard",
+    availability = "Available",
+    languages = ["English", "Hindi"],
+    bio = "",
+  } = req.body;
   const parsedSkills = parseSkills(skills);
+  const parsedLanguages = parseJsonArray(languages);
   const rate = Number(hourlyRate);
 
   if (!name || !title || !experience || !location || parsedSkills.length === 0 || !Number.isFinite(rate) || rate < 0) {
@@ -179,9 +232,22 @@ app.put("/api/consultants/:id", async (req, res) => {
   try {
     const [result] = await pool.query(
       `UPDATE consultants
-       SET name = ?, photo = ?, title = ?, skills = ?, experience = ?, location = ?, hourly_rate = ?, plan = ?
+       SET name = ?, photo = ?, title = ?, skills = ?, experience = ?, location = ?, hourly_rate = ?, plan = ?, availability = ?, languages = ?, bio = ?
        WHERE id = ?`,
-      [name.trim(), photo, title.trim(), JSON.stringify(parsedSkills), experience.trim(), location.trim(), rate, plan, id]
+      [
+        name.trim(),
+        photo,
+        title.trim(),
+        JSON.stringify(parsedSkills),
+        experience.trim(),
+        location.trim(),
+        rate,
+        plan,
+        String(availability || "Available").trim(),
+        JSON.stringify(parsedLanguages.length > 0 ? parsedLanguages : ["English", "Hindi"]),
+        String(bio || "").trim(),
+        id,
+      ]
     );
 
     if (result.affectedRows === 0) {
@@ -385,7 +451,9 @@ app.get("/api/consultants/:id/inquiries", async (req, res) => {
 app.get("/api/plans", async (req, res) => {
   try {
     const [rows] = await pool.query(
-      "SELECT id, category, name, description, price_label, sort_order FROM membership_plans ORDER BY category ASC, sort_order ASC"
+      `SELECT id, category, name, description, price_label, sort_order, monthly_price, yearly_price, features, highlight
+       FROM membership_plans
+       ORDER BY category ASC, sort_order ASC`
     );
 
     const formatted = rows.map((row) => ({
@@ -395,6 +463,10 @@ app.get("/api/plans", async (req, res) => {
       description: row.description,
       priceLabel: row.price_label,
       sortOrder: row.sort_order,
+      monthlyPrice: Number(row.monthly_price) || 0,
+      yearlyPrice: Number(row.yearly_price) || 0,
+      features: parseJsonArray(row.features),
+      highlight: Boolean(row.highlight),
     }));
 
     res.json({
@@ -404,6 +476,291 @@ app.get("/api/plans", async (req, res) => {
   } catch (error) {
     console.error("GET /api/plans error:", error.message);
     res.status(500).json({ error: "Failed to fetch membership plans" });
+  }
+});
+
+// Upgrade client membership plan
+app.put("/api/clients/:id/plan", async (req, res) => {
+  const id = Number(req.params.id);
+  const { plan } = req.body;
+  if (!Number.isInteger(id) || id <= 0 || !plan) {
+    return res.status(400).json({ error: "Valid client ID and plan are required" });
+  }
+  try {
+    const [result] = await pool.query("UPDATE clients SET plan = ? WHERE id = ?", [String(plan).trim(), id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: "Client not found" });
+    }
+    const [rows] = await pool.query("SELECT id, full_name, email, mobile, plan FROM clients WHERE id = ?", [id]);
+    const client = rows[0];
+    res.json({
+      id: client.id,
+      fullName: client.full_name,
+      email: client.email,
+      mobile: client.mobile,
+      plan: client.plan,
+    });
+  } catch (error) {
+    console.error("PUT /api/clients/:id/plan error:", error.message);
+    res.status(500).json({ error: "Failed to update client plan" });
+  }
+});
+
+// Get consultant reviews
+app.get("/api/consultants/:id/reviews", async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    return res.status(400).json({ error: "Invalid consultant ID" });
+  }
+  try {
+    const [rows] = await pool.query(
+      `SELECT id, consultant_id, reviewer_name, rating, comment, created_at
+       FROM reviews
+       WHERE consultant_id = ?
+       ORDER BY created_at DESC`,
+      [id]
+    );
+    res.json(
+      rows.map((r) => ({
+        id: r.id,
+        consultantId: r.consultant_id,
+        reviewerName: r.reviewer_name,
+        rating: Number(r.rating),
+        comment: r.comment,
+        createdAt: r.created_at,
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/consultants/:id/reviews error:", error.message);
+    res.status(500).json({ error: "Failed to fetch reviews" });
+  }
+});
+
+// Add consultant review and recalculate rating
+app.post("/api/consultants/:id/reviews", async (req, res) => {
+  const id = Number(req.params.id);
+  const { reviewerName, rating, comment } = req.body;
+  const numericRating = Number(rating);
+
+  if (!Number.isInteger(id) || id <= 0 || !reviewerName || !comment || !Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+    return res.status(400).json({ error: "Please provide name, comment, and a rating between 1 and 5" });
+  }
+
+  try {
+    const [result] = await pool.query(
+      "INSERT INTO reviews (consultant_id, reviewer_name, rating, comment) VALUES (?, ?, ?, ?)",
+      [id, String(reviewerName).trim(), numericRating, String(comment).trim()]
+    );
+
+    const [[avgRow]] = await pool.query(
+      "SELECT ROUND(AVG(rating), 1) AS avg_rating FROM reviews WHERE consultant_id = ?",
+      [id]
+    );
+    const updatedRating = Number(avgRow.avg_rating) || numericRating;
+    await pool.query("UPDATE consultants SET rating = ? WHERE id = ?", [updatedRating, id]);
+
+    const [created] = await pool.query("SELECT * FROM reviews WHERE id = ?", [result.insertId]);
+    res.status(201).json({
+      review: {
+        id: created[0].id,
+        consultantId: created[0].consultant_id,
+        reviewerName: created[0].reviewer_name,
+        rating: Number(created[0].rating),
+        comment: created[0].comment,
+        createdAt: created[0].created_at,
+      },
+      averageRating: updatedRating,
+    });
+  } catch (error) {
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      return res.status(404).json({ error: "Consultant not found" });
+    }
+    console.error("POST /api/consultants/:id/reviews error:", error.message);
+    res.status(500).json({ error: "Failed to submit review" });
+  }
+});
+
+// Get projects
+app.get("/api/projects", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM projects ORDER BY created_at DESC");
+    res.json(
+      rows.map((p) => ({
+        id: p.id,
+        title: p.title,
+        company: p.company,
+        category: p.category,
+        skills: parseJsonArray(p.skills),
+        budget: p.budget,
+        timeline: p.timeline,
+        location: p.location,
+        description: p.description,
+        status: p.status,
+        contactEmail: p.contact_email,
+        createdAt: p.created_at,
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/projects error:", error.message);
+    res.status(500).json({ error: "Failed to fetch projects" });
+  }
+});
+
+// Create project posting
+app.post("/api/projects", async (req, res) => {
+  const { title, company, category, skills, budget, timeline, location = "Remote", description, contactEmail } = req.body;
+  const parsedSkills = parseJsonArray(skills);
+
+  if (!title || !company || !category || parsedSkills.length === 0 || !budget || !timeline || !description || !contactEmail) {
+    return res.status(400).json({ error: "Please fill in all required project fields" });
+  }
+
+  try {
+    const [result] = await pool.query(
+      `INSERT INTO projects (title, company, category, skills, budget, timeline, location, description, status, contact_email)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Open', ?)`,
+      [
+        String(title).trim(),
+        String(company).trim(),
+        String(category).trim(),
+        JSON.stringify(parsedSkills),
+        String(budget).trim(),
+        String(timeline).trim(),
+        String(location).trim(),
+        String(description).trim(),
+        String(contactEmail).trim(),
+      ]
+    );
+
+    const [rows] = await pool.query("SELECT * FROM projects WHERE id = ?", [result.insertId]);
+    const p = rows[0];
+    res.status(201).json({
+      id: p.id,
+      title: p.title,
+      company: p.company,
+      category: p.category,
+      skills: parseJsonArray(p.skills),
+      budget: p.budget,
+      timeline: p.timeline,
+      location: p.location,
+      description: p.description,
+      status: p.status,
+      contactEmail: p.contact_email,
+      createdAt: p.created_at,
+    });
+  } catch (error) {
+    console.error("POST /api/projects error:", error.message);
+    res.status(500).json({ error: "Failed to post project" });
+  }
+});
+
+// Get bookings
+app.get("/api/bookings", async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT b.*, c.name AS consultant_name
+       FROM bookings b
+       JOIN consultants c ON c.id = b.consultant_id
+       ORDER BY b.created_at DESC`
+    );
+    res.json(
+      rows.map((b) => ({
+        id: b.id,
+        consultantId: b.consultant_id,
+        consultantName: b.consultant_name,
+        clientName: b.client_name,
+        clientEmail: b.client_email,
+        bookingDate: b.booking_date,
+        timeSlot: b.time_slot,
+        topic: b.topic,
+        notes: b.notes || "",
+        status: b.status,
+        createdAt: b.created_at,
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/bookings error:", error.message);
+    res.status(500).json({ error: "Failed to fetch bookings" });
+  }
+});
+
+// Create consultation booking
+app.post("/api/bookings", async (req, res) => {
+  const { consultantId, clientName, clientEmail, bookingDate, timeSlot, topic, notes = "" } = req.body;
+  const id = Number(consultantId);
+
+  if (!Number.isInteger(id) || id <= 0 || !clientName || !clientEmail || !bookingDate || !timeSlot || !topic) {
+    return res.status(400).json({ error: "Please fill in all required booking details" });
+  }
+
+  try {
+    const [result] = await pool.query(
+      `INSERT INTO bookings (consultant_id, client_name, client_email, booking_date, time_slot, topic, notes, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Confirmed')`,
+      [id, String(clientName).trim(), String(clientEmail).trim(), String(bookingDate).trim(), String(timeSlot).trim(), String(topic).trim(), String(notes).trim()]
+    );
+
+    res.status(201).json({
+      id: result.insertId,
+      message: "Consultation booked successfully",
+      status: "Confirmed",
+    });
+  } catch (error) {
+    if (error.code === "ER_NO_REFERENCED_ROW_2") {
+      return res.status(404).json({ error: "Consultant not found" });
+    }
+    console.error("POST /api/bookings error:", error.message);
+    res.status(500).json({ error: "Failed to create booking" });
+  }
+});
+
+// Get case studies
+app.get("/api/case-studies", async (req, res) => {
+  try {
+    const [rows] = await pool.query("SELECT * FROM case_studies ORDER BY id ASC");
+    res.json(
+      rows.map((cs) => ({
+        id: cs.id,
+        title: cs.title,
+        clientName: cs.client_name,
+        category: cs.category,
+        summary: cs.summary,
+        impactMetric: cs.impact_metric,
+        duration: cs.duration,
+        techStack: parseJsonArray(cs.tech_stack),
+        createdAt: cs.created_at,
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/case-studies error:", error.message);
+    res.status(500).json({ error: "Failed to fetch case studies" });
+  }
+});
+
+// Get recent testimonials (highest-rated reviews)
+app.get("/api/testimonials", async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      `SELECT r.id, r.reviewer_name, r.rating, r.comment, r.created_at, c.name AS consultant_name, c.title AS consultant_title
+       FROM reviews r
+       JOIN consultants c ON c.id = r.consultant_id
+       ORDER BY r.rating DESC, r.created_at DESC
+       LIMIT 3`
+    );
+    res.json(
+      rows.map((r) => ({
+        id: r.id,
+        reviewerName: r.reviewer_name,
+        rating: Number(r.rating),
+        comment: r.comment,
+        consultantName: r.consultant_name,
+        consultantTitle: r.consultant_title,
+        createdAt: r.created_at,
+      }))
+    );
+  } catch (error) {
+    console.error("GET /api/testimonials error:", error.message);
+    res.status(500).json({ error: "Failed to fetch testimonials" });
   }
 });
 

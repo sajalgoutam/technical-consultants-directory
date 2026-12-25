@@ -1,10 +1,14 @@
 
 import { Link } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import "./Privacy.css";
 
 function Privacy() {
   return (
-    <div className="privacy-page">
+    <>
+      <Navbar />
+      <div className="privacy-page">
       <div className="privacy-container">
 
         <Link to="/" className="privacy-back">
@@ -69,6 +73,8 @@ function Privacy() {
 
       </div>
     </div>
+    <Footer />
+    </>
   );
 }
 

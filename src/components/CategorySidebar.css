@@ -143,6 +143,28 @@
   margin-right: 8px;
 }
 
+.filter-skill-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.filter-select {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(191, 219, 254, 0.3);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 13px;
+  outline: none;
+}
+
+.filter-select option {
+  background: #0b1f3a;
+  color: #ffffff;
+}
+
 /* MOBILE */
 
 @media (max-width: 700px) {

@@ -65,6 +65,7 @@
 }
 
 .nav-links a:hover,
+.nav-links a.active,
 .nav-link-btn:hover {
   color: #60a5fa;
 }
@@ -85,6 +86,7 @@
 }
 
 .nav-links a:hover::after,
+.nav-links a.active::after,
 .nav-link-btn:hover::after {
   width: 100%;
 }

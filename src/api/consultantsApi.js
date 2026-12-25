@@ -61,12 +61,26 @@ export async function loginClient(credentials) {
   return handleResponse(res);
 }
 
+export async function updateClientPlan(clientId, plan) {
+  const res = await fetch(`${API_BASE}/clients/${encodeURIComponent(clientId)}/plan`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ plan }),
+  });
+  return handleResponse(res);
+}
+
 export async function submitContactMessage(messageData) {
   const res = await fetch(`${API_BASE}/contact`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(messageData),
   });
+  return handleResponse(res);
+}
+
+export async function fetchContactMessages() {
+  const res = await fetch(`${API_BASE}/contact`);
   return handleResponse(res);
 }
 
@@ -86,5 +100,57 @@ export async function fetchMembershipPlans() {
 
 export async function fetchStats() {
   const res = await fetch(`${API_BASE}/stats`);
+  return handleResponse(res);
+}
+
+export async function fetchConsultantReviews(consultantId) {
+  const res = await fetch(`${API_BASE}/consultants/${encodeURIComponent(consultantId)}/reviews`);
+  return handleResponse(res);
+}
+
+export async function createConsultantReview(consultantId, reviewData) {
+  const res = await fetch(`${API_BASE}/consultants/${encodeURIComponent(consultantId)}/reviews`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(reviewData),
+  });
+  return handleResponse(res);
+}
+
+export async function fetchProjects() {
+  const res = await fetch(`${API_BASE}/projects`);
+  return handleResponse(res);
+}
+
+export async function createProject(projectData) {
+  const res = await fetch(`${API_BASE}/projects`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(projectData),
+  });
+  return handleResponse(res);
+}
+
+export async function fetchBookings() {
+  const res = await fetch(`${API_BASE}/bookings`);
+  return handleResponse(res);
+}
+
+export async function createBooking(bookingData) {
+  const res = await fetch(`${API_BASE}/bookings`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(bookingData),
+  });
+  return handleResponse(res);
+}
+
+export async function fetchCaseStudies() {
+  const res = await fetch(`${API_BASE}/case-studies`);
+  return handleResponse(res);
+}
+
+export async function fetchTestimonials() {
+  const res = await fetch(`${API_BASE}/testimonials`);
   return handleResponse(res);
 }

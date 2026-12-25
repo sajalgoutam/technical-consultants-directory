@@ -1,11 +1,13 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { registerClient } from "../api/consultantsApi";
 import "./Register.css";
 
 function Register() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const defaultPlan = searchParams.get("plan") || "";
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleRegister = async (e) => {
@@ -85,10 +87,12 @@ function Register() {
           />
 
           <label>Client Membership Plan</label>
-          <select name="plan" required defaultValue="">
+          <select name="plan" required defaultValue={defaultPlan}>
             <option value="" disabled>Select Client Plan</option>
             <option value="Client Free">Client Free</option>
+            <option value="Client Standard">Client Standard</option>
             <option value="Client Verified">Client Verified</option>
+            <option value="Client Premium">Client Premium</option>
             <option value="Client Business">Client Business</option>
             <option value="Client Enterprise">Client Enterprise</option>
           </select>

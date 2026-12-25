@@ -1,11 +1,15 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import { createConsultant } from "../api/consultantsApi";
 import "./AddConsultant.css";
 
 function AddConsultant() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialPlan = searchParams.get("plan") || "Standard";
 
   const [formData, setFormData] = useState({
     name: "",
@@ -15,7 +19,10 @@ function AddConsultant() {
     hourlyRate: "",
     skills: "",
     photo: "",
-    plan: "Standard"
+    plan: initialPlan,
+    availability: "Available",
+    languages: "English, Hindi",
+    bio: ""
   });
 
   const [error, setError] = useState("");
@@ -103,7 +110,9 @@ function AddConsultant() {
   };
 
   return (
-    <div className="add-consultant-page">
+    <>
+      <Navbar />
+      <div className="add-consultant-page">
       <div className="add-consultant-container">
         <Link to="/" className="add-back-link">
           ← Back to Home
@@ -198,11 +207,30 @@ function AddConsultant() {
             value={formData.plan}
             onChange={handleChange}
           >
+            <option>Basic</option>
             <option>Standard</option>
             <option>Verified</option>
             <option>Premium</option>
+            <option>Exclusive</option>
             <option>Exclusive Partner</option>
           </select>
+
+          <select
+            name="availability"
+            value={formData.availability}
+            onChange={handleChange}
+          >
+            <option value="Available">Available</option>
+            <option value="Open to Offers">Open to Offers</option>
+            <option value="Busy">Busy</option>
+          </select>
+
+          <input
+            name="languages"
+            placeholder="Languages (e.g. English, Hindi)"
+            value={formData.languages}
+            onChange={handleChange}
+          />
 
           {error && (
             <p className="form-error" role="alert">
@@ -216,6 +244,8 @@ function AddConsultant() {
         </form>
       </div>
     </div>
+    <Footer />
+    </>
   );
 }
 

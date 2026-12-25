@@ -1,6 +1,8 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import "./FAQ.css";
 
 const questions = [
@@ -30,7 +32,9 @@ function FAQ() {
   const [activeIndex, setActiveIndex] = useState(null);
 
   return (
-    <div className="faq-page">
+    <>
+      <Navbar />
+      <div className="faq-page">
       <div className="faq-container">
 
         <Link to="/" className="faq-back">
@@ -65,6 +69,8 @@ function FAQ() {
 
       </div>
     </div>
+    <Footer />
+    </>
   );
 }
 

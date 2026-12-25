@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import "./Navbar.css";
 
 function readLoggedInClient() {
@@ -13,6 +13,7 @@ function readLoggedInClient() {
 
 function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [client, setClient] = useState(readLoggedInClient);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ function Navbar() {
   };
 
   const firstName = client?.fullName ? client.fullName.split(" ")[0] : "Account";
+  const isActive = (path) => (location.pathname === path ? "active" : "");
 
   return (
     <nav className="navbar">
@@ -49,25 +51,53 @@ function Navbar() {
 
       <ul className="nav-links">
         <li>
-          <button className="nav-link-btn" onClick={handleHome}>
+          <Link to="/" className={isActive("/")}>
             Home
-          </button>
+          </Link>
         </li>
-
         <li>
-          <Link to="/find-consultants">Find Consultants</Link>
+          <Link to="/find-consultants" className={isActive("/find-consultants")}>
+            Consultants
+          </Link>
         </li>
-
-        <li><Link to="/membership">Membership</Link></li>
-        <li><Link to="/contact">Contact Us</Link></li>
-        <li><Link to="/add-consultant">Add Consultant</Link></li>
-        <li><a href="/#about">About Us</a></li>
+        <li>
+          <Link to="/categories" className={isActive("/categories")}>
+            Categories
+          </Link>
+        </li>
+        <li>
+          <Link to="/projects" className={isActive("/projects")}>
+            Projects
+          </Link>
+        </li>
+        <li>
+          <Link to="/case-studies" className={isActive("/case-studies")}>
+            Case Studies
+          </Link>
+        </li>
+        <li>
+          <Link to="/membership" className={isActive("/membership")}>
+            Pricing
+          </Link>
+        </li>
+        <li>
+          <Link to="/about" className={isActive("/about")}>
+            About
+          </Link>
+        </li>
+        <li>
+          <Link to="/contact" className={isActive("/contact")}>
+            Contact
+          </Link>
+        </li>
       </ul>
 
       <div className="nav-buttons">
         {client ? (
           <>
-            <span className="nav-user-greeting">Hi, {firstName}</span>
+            <Link to="/dashboard" className="nav-user-greeting">
+              Hi, {firstName}
+            </Link>
             <button className="login-btn" onClick={handleLogout}>
               Logout
             </button>

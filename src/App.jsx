@@ -1,20 +1,25 @@
-import { useState, useEffect } from "react";
-import { Routes, Route, Link } from "react-router-dom";
+import { useState, useEffect, useMemo } from "react";
+import { Routes, Route, Link, useSearchParams } from "react-router-dom";
+
+import Navbar from "./components/Navbar";
+import Footer from "./components/Footer";
+import SearchBar from "./components/SearchBar";
+import CategorySidebar from "./components/CategorySidebar";
+import ConsultantCard from "./components/ConsultantCard";
 
 import ContactUs from "./pages/ContactUs";
 import FAQ from "./pages/FAQ";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
+import AboutUs from "./pages/AboutUs";
+import Categories from "./pages/Categories";
+import ProjectListings from "./pages/ProjectListings";
 import ClientProjectPosting from "./pages/ClientProjectPosting";
 import ConsultationBooking from "./pages/ConsultationBooking";
 import CaseStudies from "./pages/CaseStudies";
-
+import ConsultantDashboard from "./pages/ConsultantDashboard";
 import Membership from "./pages/Membership";
 import AddConsultant from "./pages/AddConsultant";
-import Navbar from "./components/Navbar";
-import SearchBar from "./components/SearchBar";
-import CategorySidebar from "./components/CategorySidebar";
-import ConsultantCard from "./components/ConsultantCard";
 import Register from "./pages/Register";
 import ConsultantProfile from "./pages/ConsultantProfile";
 import Login from "./pages/Login";
@@ -23,13 +28,15 @@ import {
   fetchConsultants,
   updateConsultant,
   deleteConsultant,
-  fetchStats
+  fetchStats,
+  fetchCaseStudies,
+  fetchTestimonials
 } from "./api/consultantsApi";
 
 import "./App.css";
 
 /* =====================================
-   REUSABLE CONSULTANT DATA COMPONENT
+   SHARED CONSULTANT DATA HOOK
 ===================================== */
 
 function useConsultantData() {
@@ -43,205 +50,213 @@ function useConsultantData() {
     async function loadConsultants() {
       setLoading(true);
       setApiError("");
-
       try {
         const data = await fetchConsultants();
-
         if (active) {
           setConsultantList(Array.isArray(data) ? data : []);
         }
       } catch (error) {
         console.error("Error loading consultants:", error);
-
         if (active) {
           setApiError(
             "Unable to load consultants. Please make sure the backend server is running on port 5000."
           );
         }
       } finally {
-        if (active) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     }
 
     loadConsultants();
-
     return () => {
       active = false;
     };
   }, []);
 
-  return {
-    consultantList,
-    setConsultantList,
-    loading,
-    apiError
-  };
+  return { consultantList, setConsultantList, loading, apiError };
+}
+
+function matchesBudgetRange(rateValue, selectedBudget) {
+  const rate = Number(rateValue) || 0;
+  if (!selectedBudget) return true;
+  if (selectedBudget === "Under $25") return rate < 25;
+  if (selectedBudget === "$25-$50") return rate >= 25 && rate <= 50;
+  if (selectedBudget === "$50-$100") return rate > 50 && rate <= 100;
+  if (selectedBudget === "$100-$200") return rate > 100 && rate <= 200;
+  if (selectedBudget === "$200+") return rate > 200;
+  return true;
 }
 
 /* =====================================
-   SEARCH AND FILTER COMPONENT
+   REUSABLE CONSULTANT DIRECTORY SECTION
 ===================================== */
 
 function ConsultantDirectory({
   consultantList,
   loading,
   apiError,
+  search = "",
+  selectedSkill = "",
+  setSelectedSkill,
+  selectedBudget = "",
+  setSelectedBudget,
+  selectedLocation = "",
+  setSelectedLocation,
+  selectedAvailability = "",
+  setSelectedAvailability,
+  sortOption = "default",
+  setSortOption,
   showActions = false,
   onEdit,
-  onDelete
+  onDelete,
+  onClearAll,
+  children
 }) {
-  const [search, setSearch] = useState("");
-  const [selectedSkill, setSelectedSkill] = useState("");
-  const [selectedBudget, setSelectedBudget] = useState("");
-  const [sortOption, setSortOption] = useState("default");
+  const availableSkills = useMemo(() => {
+    const set = new Set();
+    consultantList.forEach((c) => {
+      (Array.isArray(c.skills) ? c.skills : []).forEach((s) => {
+        if (s) set.add(String(s).trim());
+      });
+    });
+    return Array.from(set).sort();
+  }, [consultantList]);
 
-  const filteredConsultants = consultantList.filter((consultant) => {
-    const searchText = search.toLowerCase();
+  const availableLocations = useMemo(() => {
+    const set = new Set();
+    consultantList.forEach((c) => {
+      if (c.location) set.add(String(c.location).trim());
+    });
+    return Array.from(set).sort();
+  }, [consultantList]);
 
-    const skills = Array.isArray(consultant.skills)
-      ? consultant.skills
-      : [];
+  const filteredConsultants = useMemo(() => {
+    const searchText = search.toLowerCase().trim();
 
-    const matchesSearch =
-      (consultant.name || "").toLowerCase().includes(searchText) ||
-      (consultant.title || "").toLowerCase().includes(searchText) ||
-      skills.some((skill) =>
-        String(skill).toLowerCase().includes(searchText)
-      );
+    return consultantList.filter((consultant) => {
+      const skills = Array.isArray(consultant.skills) ? consultant.skills : [];
 
-    const matchesSkill =
-      !selectedSkill ||
-      skills.some(
-        (skill) =>
-          String(skill).toLowerCase() === selectedSkill.toLowerCase()
-      );
+      const matchesSearch =
+        !searchText ||
+        (consultant.name || "").toLowerCase().includes(searchText) ||
+        (consultant.title || "").toLowerCase().includes(searchText) ||
+        (consultant.location || "").toLowerCase().includes(searchText) ||
+        skills.some((skill) => String(skill).toLowerCase().includes(searchText));
 
-    const rate = Number(consultant.hourlyRate) || 0;
+      const matchesSkill =
+        !selectedSkill ||
+        skills.some((skill) => String(skill).toLowerCase() === selectedSkill.toLowerCase());
 
-    let matchesBudget = true;
+      const matchesLocation =
+        !selectedLocation ||
+        String(consultant.location || "").toLowerCase() === selectedLocation.toLowerCase();
 
-    if (selectedBudget === "Under $25") {
-      matchesBudget = rate < 25;
-    } else if (selectedBudget === "$25-$50") {
-      matchesBudget = rate >= 25 && rate <= 50;
-    } else if (selectedBudget === "$50-$100") {
-      matchesBudget = rate > 50 && rate <= 100;
-    } else if (selectedBudget === "$100-$200") {
-      matchesBudget = rate > 100 && rate <= 200;
-    } else if (selectedBudget === "$200+") {
-      matchesBudget = rate > 200;
-    }
+      const matchesAvailability =
+        !selectedAvailability ||
+        String(consultant.availability || "Available").toLowerCase() === selectedAvailability.toLowerCase();
 
-    return matchesSearch && matchesSkill && matchesBudget;
-  });
+      const matchesBudget = matchesBudgetRange(consultant.hourlyRate, selectedBudget);
 
-  const sortedConsultants = [...filteredConsultants].sort((a, b) => {
-    switch (sortOption) {
-      case "price-low":
-        return Number(a.hourlyRate || 0) - Number(b.hourlyRate || 0);
+      return matchesSearch && matchesSkill && matchesLocation && matchesAvailability && matchesBudget;
+    });
+  }, [consultantList, search, selectedSkill, selectedLocation, selectedAvailability, selectedBudget]);
 
-      case "price-high":
-        return Number(b.hourlyRate || 0) - Number(a.hourlyRate || 0);
-
-      case "experience":
-        return (
-          parseFloat(b.experience || 0) -
-          parseFloat(a.experience || 0)
-        );
-
-      case "rating":
-        return Number(b.rating || 0) - Number(a.rating || 0);
-
-      default:
-        return 0;
-    }
-  });
+  const sortedConsultants = useMemo(() => {
+    return [...filteredConsultants].sort((a, b) => {
+      switch (sortOption) {
+        case "price-low":
+          return Number(a.hourlyRate || 0) - Number(b.hourlyRate || 0);
+        case "price-high":
+          return Number(b.hourlyRate || 0) - Number(a.hourlyRate || 0);
+        case "experience":
+          return parseFloat(b.experience || 0) - parseFloat(a.experience || 0);
+        case "rating":
+          return Number(b.rating || 0) - Number(a.rating || 0);
+        default:
+          return 0;
+      }
+    });
+  }, [filteredConsultants, sortOption]);
 
   return (
-    <>
-      <div className="marketplace-layout">
-        <CategorySidebar
-          selectedSkill={selectedSkill}
-          setSelectedSkill={setSelectedSkill}
-          selectedBudget={selectedBudget}
-          setSelectedBudget={setSelectedBudget}
-        />
+    <div className="marketplace-layout">
+      <CategorySidebar
+        selectedSkill={selectedSkill}
+        setSelectedSkill={setSelectedSkill}
+        selectedBudget={selectedBudget}
+        setSelectedBudget={setSelectedBudget}
+        selectedLocation={selectedLocation}
+        setSelectedLocation={setSelectedLocation}
+        selectedAvailability={selectedAvailability}
+        setSelectedAvailability={setSelectedAvailability}
+        availableSkills={availableSkills}
+        availableLocations={availableLocations}
+        onClearAll={onClearAll}
+      />
 
-        <div className="consultant-results">
-
-          <div className="results-heading">
-            <div className="results-title">
-              <span className="section-label">
-                OUR EXPERT NETWORK
-              </span>
-
-              <h3>
-                Available <span>Consultants</span>
-              </h3>
-
-              <p>
-                Explore experienced professionals ready to help your business.
-              </p>
-            </div>
-
-            <div className="consultant-count">
-              <strong>{filteredConsultants.length}</strong>
-              <span>Experts Found</span>
-            </div>
+      <div className="consultant-results">
+        <div className="results-heading">
+          <div className="results-title">
+            <span className="section-label">OUR EXPERT NETWORK</span>
+            <h3>
+              Available <span>Consultants</span>
+            </h3>
+            <p>Explore experienced professionals ready to help your business.</p>
           </div>
 
-          <div className="sort-container">
-            <label htmlFor="sort-consultants">
-              Sort By:
-            </label>
-
-            <select
-              id="sort-consultants"
-              value={sortOption}
-              onChange={(e) => setSortOption(e.target.value)}
-            >
-              <option value="default">Default</option>
-              <option value="price-low">Price: Low to High</option>
-              <option value="price-high">Price: High to Low</option>
-              <option value="experience">Experience: Highest First</option>
-              <option value="rating">Rating: Highest First</option>
-            </select>
+          <div className="consultant-count">
+            <strong>{filteredConsultants.length}</strong>
+            <span>Experts Found</span>
           </div>
-
-          {loading ? (
-            <div className="empty-results">
-              <h3>Loading consultants...</h3>
-              <p>Fetching latest records from MySQL.</p>
-            </div>
-          ) : apiError ? (
-            <div className="empty-results">
-              <h3>Database Connection Error</h3>
-              <p>{apiError}</p>
-            </div>
-          ) : sortedConsultants.length > 0 ? (
-            <div className="consultant-grid">
-              {sortedConsultants.map((consultant) => (
-                <ConsultantCard
-                  key={consultant.id}
-                  consultant={consultant}
-                  onEdit={showActions ? onEdit : undefined}
-                  onDelete={showActions ? onDelete : undefined}
-                  showActions={showActions}
-                />
-              ))}
-            </div>
-          ) : (
-            <div className="empty-results">
-              <h3>No consultants found</h3>
-              <p>Try changing your search or filters.</p>
-            </div>
-          )}
-
         </div>
+
+        <div className="sort-container">
+          <label htmlFor="sort-consultants">Sort By:</label>
+          <select
+            id="sort-consultants"
+            value={sortOption}
+            onChange={(e) => setSortOption(e.target.value)}
+          >
+            <option value="default">Default</option>
+            <option value="price-low">Price: Low to High</option>
+            <option value="price-high">Price: High to Low</option>
+            <option value="experience">Experience: Highest First</option>
+            <option value="rating">Rating: Highest First</option>
+          </select>
+        </div>
+
+        {children}
+
+        {loading ? (
+          <div className="empty-results">
+            <h3>Loading consultants...</h3>
+            <p>Fetching latest records from MySQL.</p>
+          </div>
+        ) : apiError ? (
+          <div className="empty-results">
+            <h3>Database Connection Error</h3>
+            <p>{apiError}</p>
+          </div>
+        ) : sortedConsultants.length > 0 ? (
+          <div className="consultant-grid">
+            {sortedConsultants.map((consultant) => (
+              <ConsultantCard
+                key={consultant.id}
+                consultant={consultant}
+                onEdit={showActions ? onEdit : undefined}
+                onDelete={showActions ? onDelete : undefined}
+                showActions={showActions}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="empty-results">
+            <h3>No consultants found</h3>
+            <p>Try adjusting your search keywords, location, or budget filters.</p>
+          </div>
+        )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -250,37 +265,20 @@ function ConsultantDirectory({
 ===================================== */
 
 function Home() {
-  const {
-    consultantList,
-    setConsultantList,
-    loading,
-    apiError
-  } = useConsultantData();
+  const { consultantList, setConsultantList, loading, apiError } = useConsultantData();
 
   const [search, setSearch] = useState("");
-  const [stats, setStats] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-
-    fetchStats()
-      .then((data) => {
-        if (active) setStats(data);
-      })
-      .catch((error) => {
-        console.error("Error loading stats:", error);
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [consultantList.length]);
   const [selectedSkill, setSelectedSkill] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("");
   const [selectedBudget, setSelectedBudget] = useState("");
+  const [selectedAvailability, setSelectedAvailability] = useState("");
   const [sortOption, setSortOption] = useState("default");
 
-  const [editingConsultant, setEditingConsultant] = useState(null);
+  const [stats, setStats] = useState(null);
+  const [caseStudies, setCaseStudies] = useState([]);
+  const [testimonials, setTestimonials] = useState([]);
 
+  const [editingConsultant, setEditingConsultant] = useState(null);
   const [editForm, setEditForm] = useState({
     name: "",
     title: "",
@@ -289,25 +287,71 @@ function Home() {
     hourlyRate: "",
     skills: "",
     photo: "",
-    plan: "Standard"
+    plan: "Standard",
+    availability: "Available"
   });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetchStats().catch(() => null),
+      fetchCaseStudies().catch(() => []),
+      fetchTestimonials().catch(() => [])
+    ]).then(([s, cs, t]) => {
+      if (!active) return;
+      if (s) setStats(s);
+      setCaseStudies(Array.isArray(cs) ? cs.slice(0, 3) : []);
+      setTestimonials(Array.isArray(t) ? t.slice(0, 3) : []);
+    });
+    return () => {
+      active = false;
+    };
+  }, [consultantList.length]);
+
+  const availableLocations = useMemo(() => {
+    const set = new Set();
+    consultantList.forEach((c) => {
+      if (c.location) set.add(String(c.location).trim());
+    });
+    return Array.from(set).sort();
+  }, [consultantList]);
+
+  const topCategories = useMemo(() => {
+    const counts = new Map();
+    consultantList.forEach((c) => {
+      (Array.isArray(c.skills) ? c.skills : []).forEach((s) => {
+        const key = String(s).trim();
+        if (key) counts.set(key, (counts.get(key) || 0) + 1);
+      });
+    });
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 6);
+  }, [consultantList]);
+
+  const newConsultants = useMemo(
+    () => [...consultantList].sort((a, b) => b.id - a.id).slice(0, 3),
+    [consultantList]
+  );
+
+  const featuredConsultants = useMemo(
+    () => consultantList.filter((c) => c.plan === "Exclusive Partner" || c.plan === "Exclusive"),
+    [consultantList]
+  );
 
   const handleEdit = (consultant) => {
     setEditingConsultant(String(consultant.id));
-
     setEditForm({
       name: consultant.name || "",
       title: consultant.title || "",
       location: consultant.location || "",
       experience: consultant.experience || "",
       hourlyRate: consultant.hourlyRate ?? "",
-      skills: Array.isArray(consultant.skills)
-        ? consultant.skills.join(", ")
-        : "",
+      skills: Array.isArray(consultant.skills) ? consultant.skills.join(", ") : "",
       photo: consultant.photo || "",
-      plan: consultant.plan || "Standard"
+      plan: consultant.plan || "Standard",
+      availability: consultant.availability || "Available"
     });
-
     setTimeout(() => {
       document.querySelector(".edit-consultant-form")?.scrollIntoView({
         behavior: "smooth",
@@ -318,16 +362,11 @@ function Home() {
 
   const handleEditChange = (e) => {
     const { name, value } = e.target;
-
-    setEditForm((previous) => ({
-      ...previous,
-      [name]: value
-    }));
+    setEditForm((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleUpdate = async (e) => {
     e.preventDefault();
-
     if (!editingConsultant) return;
 
     const updatedPayload = {
@@ -340,406 +379,331 @@ function Home() {
     };
 
     try {
-      const savedConsultant = await updateConsultant(
-        editingConsultant,
-        updatedPayload
+      const savedConsultant = await updateConsultant(editingConsultant, updatedPayload);
+      setConsultantList((prev) =>
+        prev.map((c) => (String(c.id) === editingConsultant ? savedConsultant : c))
       );
-
-      setConsultantList((previous) =>
-        previous.map((consultant) =>
-          String(consultant.id) === editingConsultant
-            ? savedConsultant
-            : consultant
-        )
-      );
-
       setEditingConsultant(null);
-
       alert("Consultant updated successfully!");
     } catch (error) {
-      console.error("Error updating consultant:", error);
       alert(error.message || "Failed to update consultant.");
     }
   };
 
-  const handleCancelEdit = () => {
-    setEditingConsultant(null);
-  };
-
   const handleDelete = async (id) => {
     const idToDelete = String(id);
-
     try {
       await deleteConsultant(idToDelete);
-
-      setConsultantList((previous) =>
-        previous.filter(
-          (consultant) => String(consultant.id) !== idToDelete
-        )
-      );
-
-      if (editingConsultant === idToDelete) {
-        setEditingConsultant(null);
-      }
-
+      setConsultantList((prev) => prev.filter((c) => String(c.id) !== idToDelete));
+      if (editingConsultant === idToDelete) setEditingConsultant(null);
       alert("Consultant deleted successfully!");
     } catch (error) {
-      console.error("Error deleting consultant:", error);
       alert(error.message || "Failed to delete consultant.");
     }
   };
-
-  const filteredConsultants = consultantList.filter((consultant) => {
-    const searchText = search.toLowerCase();
-
-    const skills = Array.isArray(consultant.skills)
-      ? consultant.skills
-      : [];
-
-    const matchesSearch =
-      (consultant.name || "").toLowerCase().includes(searchText) ||
-      (consultant.title || "").toLowerCase().includes(searchText) ||
-      skills.some((skill) =>
-        String(skill).toLowerCase().includes(searchText)
-      );
-
-    const matchesSkill =
-      !selectedSkill ||
-      skills.some(
-        (skill) =>
-          String(skill).toLowerCase() === selectedSkill.toLowerCase()
-      );
-
-    const rate = Number(consultant.hourlyRate) || 0;
-
-    let matchesBudget = true;
-
-    if (selectedBudget === "Under $25") {
-      matchesBudget = rate < 25;
-    } else if (selectedBudget === "$25-$50") {
-      matchesBudget = rate >= 25 && rate <= 50;
-    } else if (selectedBudget === "$50-$100") {
-      matchesBudget = rate > 50 && rate <= 100;
-    } else if (selectedBudget === "$100-$200") {
-      matchesBudget = rate > 100 && rate <= 200;
-    } else if (selectedBudget === "$200+") {
-      matchesBudget = rate > 200;
-    }
-
-    return matchesSearch && matchesSkill && matchesBudget;
-  });
-
-  const sortedConsultants = [...filteredConsultants].sort((a, b) => {
-    switch (sortOption) {
-      case "price-low":
-        return Number(a.hourlyRate || 0) - Number(b.hourlyRate || 0);
-
-      case "price-high":
-        return Number(b.hourlyRate || 0) - Number(a.hourlyRate || 0);
-
-      case "experience":
-        return (
-          parseFloat(b.experience || 0) -
-          parseFloat(a.experience || 0)
-        );
-
-      case "rating":
-        return Number(b.rating || 0) - Number(a.rating || 0);
-
-      default:
-        return 0;
-    }
-  });
 
   return (
     <>
       <Navbar />
 
       <main>
+        {/* HERO SECTION */}
         <section className="market-hero">
           <div className="market-hero-content">
-            <span className="hero-label">
-              TECHNICAL CONSULTANT MARKETPLACE
-            </span>
-
+            <span className="hero-label">B2B TECHNICAL CONSULTANT MARKETPLACE</span>
             <h1>
-              Find Expert Consultants
+              Hire Vetted Technical Experts
               <br />
-              <span>For Your Business</span>
+              <span>For Your Next Project</span>
             </h1>
-
             <p>
-              Discover skilled technology professionals
-              and bring your projects to life.
+              Search verified engineers, architects, and cloud specialists by skill, location, and hourly budget.
             </p>
 
             <SearchBar
               search={search}
               setSearch={setSearch}
+              location={selectedLocation}
+              setLocation={setSelectedLocation}
+              budget={selectedBudget}
+              setBudget={setSelectedBudget}
+              locations={availableLocations}
             />
+
+            <div className="hero-trust-strip">
+              <span><strong>{stats?.consultants ?? consultantList.length}+</strong> Verified Experts</span>
+              <span><strong>{stats?.skills ?? topCategories.length}+</strong> Core Technologies</span>
+              <span><strong>{stats?.clients ?? 0}+</strong> Registered Clients</span>
+              <span><strong>Direct</strong> MySQL Booking & Inquiries</span>
+            </div>
           </div>
         </section>
 
+        {/* CATEGORIES & TECHNICAL EXPERTISE */}
+        <section className="home-band home-band-white">
+          <div className="home-band-inner">
+            <div className="tc-section-head">
+              <span className="tc-eyebrow">Categories & Expertise</span>
+              <h2>Browse by Technical Domain</h2>
+              <p>Filter live consultants by the technologies powering your roadmap.</p>
+            </div>
+
+            <div className="home-category-grid">
+              {topCategories.map(([skill, count]) => (
+                <Link
+                  key={skill}
+                  to={`/find-consultants?skill=${encodeURIComponent(skill)}`}
+                  className="home-category-card"
+                >
+                  <strong>{skill}</strong>
+                  <span>{count} {count === 1 ? "consultant" : "consultants"} →</span>
+                </Link>
+              ))}
+            </div>
+
+            <div style={{ textAlign: "center", marginTop: "28px" }}>
+              <Link to="/categories" className="tc-btn tc-btn-secondary">
+                View All Categories →
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* NEW CONSULTANTS */}
+        {newConsultants.length > 0 && (
+          <section className="home-band home-band-alt">
+            <div className="home-band-inner">
+              <div className="home-band-head-row">
+                <div>
+                  <span className="tc-eyebrow">Recently Joined</span>
+                  <h2>New Consultants</h2>
+                  <p>Fresh technical talent added to the TechConsult directory.</p>
+                </div>
+                <Link to="/add-consultant" className="tc-btn tc-btn-primary">
+                  + Add Consultant
+                </Link>
+              </div>
+              <div className="consultant-grid">
+                {newConsultants.map((c) => (
+                  <ConsultantCard key={c.id} consultant={c} />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* FEATURED CONSULTANTS */}
+        {featuredConsultants.length > 0 && (
+          <section className="featured-consultants">
+            <div className="home-band-inner">
+              <div className="featured-heading">
+                <span className="tc-eyebrow">Spotlight</span>
+                <h2>Featured Consultants</h2>
+                <p>Exclusive Partner professionals trusted for high-impact architecture and delivery.</p>
+              </div>
+
+              <div className="featured-grid">
+                {featuredConsultants.map((consultant) => (
+                  <ConsultantCard
+                    key={consultant.id}
+                    consultant={consultant}
+                    onEdit={handleEdit}
+                    onDelete={handleDelete}
+                    showActions={true}
+                  />
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* EXPLORE DIRECTORY */}
         <section id="consultants" className="marketplace-section">
           <div className="marketplace-heading">
             <div>
               <h2>Explore Technical Consultants</h2>
-              <p>Find the right expert for your project.</p>
+              <p>Filter, compare, edit, and connect directly with experts across India and remote.</p>
             </div>
           </div>
 
-          <div className="marketplace-layout">
+          <ConsultantDirectory
+            consultantList={consultantList}
+            loading={loading}
+            apiError={apiError}
+            search={search}
+            selectedSkill={selectedSkill}
+            setSelectedSkill={setSelectedSkill}
+            selectedBudget={selectedBudget}
+            setSelectedBudget={setSelectedBudget}
+            selectedLocation={selectedLocation}
+            setSelectedLocation={setSelectedLocation}
+            selectedAvailability={selectedAvailability}
+            setSelectedAvailability={setSelectedAvailability}
+            sortOption={sortOption}
+            setSortOption={setSortOption}
+            showActions={true}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+            onClearAll={() => setSearch("")}
+          >
+            {editingConsultant !== null && (
+              <form className="edit-consultant-form" onSubmit={handleUpdate}>
+                <h2>Edit Consultant Details</h2>
 
-            <CategorySidebar
-              selectedSkill={selectedSkill}
-              setSelectedSkill={setSelectedSkill}
-              selectedBudget={selectedBudget}
-              setSelectedBudget={setSelectedBudget}
-            />
+                <label>Name</label>
+                <input name="name" value={editForm.name} onChange={handleEditChange} required />
 
-            <div className="consultant-results">
+                <label>Professional Title</label>
+                <input name="title" value={editForm.title} onChange={handleEditChange} required />
 
-              <div className="results-heading">
-                <div className="results-title">
-                  <span className="section-label">
-                    OUR EXPERT NETWORK
-                  </span>
+                <label>Location</label>
+                <input name="location" value={editForm.location} onChange={handleEditChange} required />
 
-                  <h3>
-                    Available <span>Consultants</span>
-                  </h3>
+                <label>Experience</label>
+                <input name="experience" value={editForm.experience} onChange={handleEditChange} required />
 
-                  <p>
-                    Explore experienced professionals ready to help your business.
-                  </p>
-                </div>
+                <label>Hourly Rate ($)</label>
+                <input type="number" name="hourlyRate" value={editForm.hourlyRate} onChange={handleEditChange} min="0" required />
 
-                <div className="consultant-count">
-                  <strong>{filteredConsultants.length}</strong>
-                  <span>Experts Found</span>
-                </div>
-              </div>
+                <label>Skills (comma separated)</label>
+                <input name="skills" value={editForm.skills} onChange={handleEditChange} required />
 
-              <div className="sort-container">
-                <label htmlFor="home-sort">
-                  Sort By:
-                </label>
+                <label>Photo URL</label>
+                <input name="photo" value={editForm.photo} onChange={handleEditChange} />
 
-                <select
-                  id="home-sort"
-                  value={sortOption}
-                  onChange={(e) => setSortOption(e.target.value)}
-                >
-                  <option value="default">Default</option>
-                  <option value="price-low">Price: Low to High</option>
-                  <option value="price-high">Price: High to Low</option>
-                  <option value="experience">Experience: Highest First</option>
-                  <option value="rating">Rating: Highest First</option>
+                <label>Availability</label>
+                <select name="availability" value={editForm.availability} onChange={handleEditChange}>
+                  <option value="Available">Available</option>
+                  <option value="Open to Offers">Open to Offers</option>
+                  <option value="Busy">Busy</option>
                 </select>
+
+                <label>Membership Plan</label>
+                <select name="plan" value={editForm.plan} onChange={handleEditChange}>
+                  <option value="Standard">Standard</option>
+                  <option value="Verified">Verified</option>
+                  <option value="Premium">Premium</option>
+                  <option value="Exclusive Partner">Exclusive Partner</option>
+                </select>
+
+                <div className="edit-form-actions">
+                  <button type="submit">Update Consultant</button>
+                  <button type="button" onClick={() => setEditingConsultant(null)}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            )}
+          </ConsultantDirectory>
+        </section>
+
+        {/* HOW IT WORKS */}
+        <section className="home-band home-band-white">
+          <div className="home-band-inner">
+            <div className="tc-section-head">
+              <span className="tc-eyebrow">How It Works</span>
+              <h2>Simple Workflow for Clients & Consultants</h2>
+              <p>From discovery to booked engagement in three clear steps.</p>
+            </div>
+
+            <div className="how-it-works-grid">
+              <div className="how-panel">
+                <h3>For Clients</h3>
+                <ol>
+                  <li><strong>Search & Shortlist:</strong> Filter experts by skill, location, availability, and budget.</li>
+                  <li><strong>Review & Compare:</strong> Inspect portfolios, verified badges, and real client reviews.</li>
+                  <li><strong>Book or Post:</strong> Schedule a 1-on-1 consultation or post your full project scope.</li>
+                </ol>
+                <Link to="/client-project-posting" className="tc-btn tc-btn-primary">
+                  Post a Project →
+                </Link>
               </div>
 
-              {editingConsultant !== null && (
-                <form
-                  className="edit-consultant-form"
-                  onSubmit={handleUpdate}
-                >
-                  <h2>Edit Consultant Details</h2>
-
-                  <label>Name</label>
-                  <input
-                    type="text"
-                    name="name"
-                    value={editForm.name}
-                    onChange={handleEditChange}
-                    required
-                  />
-
-                  <label>Professional Title</label>
-                  <input
-                    type="text"
-                    name="title"
-                    value={editForm.title}
-                    onChange={handleEditChange}
-                    required
-                  />
-
-                  <label>Location</label>
-                  <input
-                    type="text"
-                    name="location"
-                    value={editForm.location}
-                    onChange={handleEditChange}
-                    required
-                  />
-
-                  <label>Experience</label>
-                  <input
-                    type="text"
-                    name="experience"
-                    value={editForm.experience}
-                    onChange={handleEditChange}
-                    required
-                  />
-
-                  <label>Hourly Rate ($)</label>
-                  <input
-                    type="number"
-                    name="hourlyRate"
-                    value={editForm.hourlyRate}
-                    onChange={handleEditChange}
-                    min="0"
-                    required
-                  />
-
-                  <label>Skills (comma separated)</label>
-                  <input
-                    type="text"
-                    name="skills"
-                    value={editForm.skills}
-                    onChange={handleEditChange}
-                    required
-                  />
-
-                  <label>Photo URL</label>
-                  <input
-                    type="text"
-                    name="photo"
-                    value={editForm.photo}
-                    onChange={handleEditChange}
-                  />
-
-                  <label>Membership Plan</label>
-                  <select
-                    name="plan"
-                    value={editForm.plan}
-                    onChange={handleEditChange}
-                  >
-                    <option value="Standard">Standard</option>
-                    <option value="Verified">Verified</option>
-                    <option value="Premium">Premium</option>
-                    <option value="Exclusive">Exclusive</option>
-                    <option value="Exclusive Partner">Exclusive Partner</option>
-                  </select>
-
-                  <div className="edit-form-actions">
-                    <button type="submit">
-                      Update Consultant
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={handleCancelEdit}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </form>
-              )}
-
-              {loading ? (
-                <div className="empty-results">
-                  <h3>Loading consultants...</h3>
-                  <p>Fetching latest records from MySQL.</p>
-                </div>
-              ) : apiError ? (
-                <div className="empty-results">
-                  <h3>Database Connection Error</h3>
-                  <p>{apiError}</p>
-                </div>
-              ) : sortedConsultants.length > 0 ? (
-                <div className="consultant-grid">
-                  {sortedConsultants.map((consultant) => (
-                    <ConsultantCard
-                      key={consultant.id}
-                      consultant={consultant}
-                      onEdit={handleEdit}
-                      onDelete={handleDelete}
-                      showActions={true}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <div className="empty-results">
-                  <h3>No consultants found</h3>
-                  <p>Try changing your search or filters.</p>
-                </div>
-              )}
-
+              <div className="how-panel how-panel-accent">
+                <h3>For Consultants</h3>
+                <ol>
+                  <li><strong>Create Your Profile:</strong> Showcase your tech stack, hourly fee, and experience.</li>
+                  <li><strong>Select a Tier:</strong> Upgrade for verified badges, featured placement, and priority leads.</li>
+                  <li><strong>Get Booked:</strong> Receive direct inquiries, consultation bookings, and client reviews.</li>
+                </ol>
+                <Link to="/add-consultant" className="tc-btn tc-btn-dark">
+                  Join as Consultant →
+                </Link>
+              </div>
             </div>
           </div>
         </section>
 
-        <section className="featured-consultants">
-          <div className="featured-heading">
-            <h2>Featured Consultants</h2>
-            <p>Explore our selected technical professionals.</p>
-          </div>
+        {/* TESTIMONIALS */}
+        {testimonials.length > 0 && (
+          <section className="home-band home-band-alt">
+            <div className="home-band-inner">
+              <div className="tc-section-head">
+                <span className="tc-eyebrow">Client Feedback</span>
+                <h2>Trusted by Engineering Teams</h2>
+                <p>Verified reviews submitted directly on TechConsult consultant profiles.</p>
+              </div>
 
-          <div className="featured-grid">
-            {consultantList
-              .filter((consultant) =>
-                consultant.plan === "Exclusive Partner"
-              )
-              .map((consultant) => (
-                <ConsultantCard
-                  key={consultant.id}
-                  consultant={consultant}
-                  onEdit={handleEdit}
-                  onDelete={handleDelete}
-                  showActions={true}
-                />
-              ))}
-          </div>
-        </section>
-
-        <section className="about-section" id="about">
-          <div className="about-container">
-            <div className="about-content">
-              <span className="about-label">
-                ABOUT TECHCONSULT
-              </span>
-
-              <h2>
-                Connecting Businesses With
-                <span> Technical Experts</span>
-              </h2>
-
-              <p>
-                TechConsult is a technical consultant directory
-                designed to help businesses discover skilled
-                professionals for their technology needs.
-              </p>
-
-              <p>
-                Our platform makes it easier to explore consultants,
-                compare their skills and find the right expertise
-                for your projects.
-              </p>
-
-              <Link to="/add-consultant" className="about-button">
-                Join Our Network →
-              </Link>
+              <div className="home-grid-3">
+                {testimonials.map((t) => (
+                  <article key={t.id} className="testimonial-card">
+                    <div className="review-stars">{"★".repeat(t.rating)}{"☆".repeat(5 - t.rating)}</div>
+                    <p>“{t.comment}”</p>
+                    <div className="testimonial-author">
+                      <strong>{t.reviewerName}</strong>
+                      <span>Worked with {t.consultantName} · {t.consultantTitle}</span>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
+          </section>
+        )}
 
-            <div className="about-stats">
-              <div className="about-stat-card">
-                <h3>{stats ? stats.consultants : consultantList.length}</h3>
-                <p>Technical Consultants</p>
+        {/* CASE STUDIES */}
+        {caseStudies.length > 0 && (
+          <section className="home-band home-band-white">
+            <div className="home-band-inner">
+              <div className="home-band-head-row">
+                <div>
+                  <span className="tc-eyebrow">Case Studies</span>
+                  <h2>Real Technical Outcomes</h2>
+                  <p>Explore measurable impact delivered through TechConsult specialists.</p>
+                </div>
+                <Link to="/case-studies" className="tc-btn tc-btn-secondary">
+                  View All Case Studies →
+                </Link>
               </div>
 
-              <div className="about-stat-card">
-                <h3>{stats ? stats.skills : "Multiple"}</h3>
-                <p>Technical Skills</p>
+              <div className="home-grid-3">
+                {caseStudies.map((cs) => (
+                  <article key={cs.id} className="tc-card home-cs-card">
+                    <span className="tc-badge tc-badge-open">{cs.category}</span>
+                    <h3>{cs.title}</h3>
+                    <p>{cs.summary}</p>
+                    <strong className="home-cs-metric">{cs.impactMetric}</strong>
+                  </article>
+                ))}
               </div>
+            </div>
+          </section>
+        )}
 
-              <div className="about-stat-card">
-                <h3>{stats ? stats.clients : "0"}</h3>
-                <p>Registered Clients</p>
+        {/* FINAL CTA */}
+        <section className="home-band home-band-white" style={{ paddingTop: 0 }}>
+          <div className="home-band-inner">
+            <div className="cta-banner" style={{ marginTop: 0 }}>
+              <div>
+                <h2>Accelerate your roadmap with expert talent</h2>
+                <p>Compare verified consultants, check availability, and book your first session today.</p>
               </div>
-
-              <div className="about-stat-card">
-                <h3>{stats ? stats.inquiries : "0"}</h3>
-                <p>Client Inquiries</p>
+              <div className="cta-banner-actions">
+                <Link to="/find-consultants" className="tc-btn tc-btn-primary">
+                  Find Consultants
+                </Link>
+                <Link to="/membership" className="tc-btn tc-btn-secondary">
+                  View Pricing
+                </Link>
               </div>
             </div>
           </div>
@@ -756,125 +720,68 @@ function Home() {
 ===================================== */
 
 function FindConsultants() {
-  const {
-    consultantList,
-    loading,
-    apiError
-  } = useConsultantData();
+  const [searchParams] = useSearchParams();
+  const initialSkill = searchParams.get("skill") || "";
+
+  const { consultantList, loading, apiError } = useConsultantData();
+  const [search, setSearch] = useState("");
+  const [selectedSkill, setSelectedSkill] = useState(initialSkill);
+  const [selectedBudget, setSelectedBudget] = useState("");
+  const [selectedLocation, setSelectedLocation] = useState("");
+  const [selectedAvailability, setSelectedAvailability] = useState("");
+  const [sortOption, setSortOption] = useState("default");
+
+  const availableLocations = useMemo(() => {
+    const set = new Set();
+    consultantList.forEach((c) => {
+      if (c.location) set.add(String(c.location).trim());
+    });
+    return Array.from(set).sort();
+  }, [consultantList]);
 
   return (
     <>
       <Navbar />
-
-      <main className="marketplace-section find-consultants-page">
-
-        <div className="find-consultants-hero">
-          <span className="hero-label">
-            TECHCONSULT EXPERT DIRECTORY
-          </span>
-
-          <h1>
-            Find the Right
-            <span> Technical Expert</span>
-          </h1>
-
-          <p>
-            Search, compare and discover skilled professionals
-            for your next business project.
-          </p>
+      <header className="tc-page-hero">
+        <div className="tc-page-hero-inner">
+          <span className="tc-eyebrow">TechConsult Expert Directory</span>
+          <h1>Find the Right Technical Expert</h1>
+          <p>Search, compare, and connect directly with vetted specialists across stacks.</p>
+          <SearchBar
+            search={search}
+            setSearch={setSearch}
+            location={selectedLocation}
+            setLocation={setSelectedLocation}
+            budget={selectedBudget}
+            setBudget={setSelectedBudget}
+            locations={availableLocations}
+            onSubmit={() => {}}
+          />
         </div>
+      </header>
 
-        <div className="marketplace-heading">
-          <div>
-            <h2>Explore Our Consultants</h2>
-            <p>Choose the right professional for your requirements.</p>
-          </div>
-        </div>
-
+      <main className="marketplace-section">
         <ConsultantDirectory
           consultantList={consultantList}
           loading={loading}
           apiError={apiError}
+          search={search}
+          selectedSkill={selectedSkill}
+          setSelectedSkill={setSelectedSkill}
+          selectedBudget={selectedBudget}
+          setSelectedBudget={setSelectedBudget}
+          selectedLocation={selectedLocation}
+          setSelectedLocation={setSelectedLocation}
+          selectedAvailability={selectedAvailability}
+          setSelectedAvailability={setSelectedAvailability}
+          sortOption={sortOption}
+          setSortOption={setSortOption}
+          onClearAll={() => setSearch("")}
         />
-
       </main>
 
       <Footer />
     </>
-  );
-}
-
-/* =====================================
-   FOOTER COMPONENT
-===================================== */
-
-function Footer() {
-  return (
-    <footer className="footer">
-      <div className="footer-container">
-
-        <div className="footer-about">
-          <h2>Tech<span>Consult</span></h2>
-
-          <p>
-            Connecting businesses with skilled technical
-            consultants for better digital solutions.
-          </p>
-
-          <div className="footer-socials">
-            <a href="https://www.linkedin.com/" target="_blank" rel="noreferrer">
-              LinkedIn
-            </a>
-
-            <a href="https://www.instagram.com/" target="_blank" rel="noreferrer">
-              Instagram
-            </a>
-
-            <a href="https://www.facebook.com/" target="_blank" rel="noreferrer">
-              Facebook
-            </a>
-          </div>
-        </div>
-
-        <div className="footer-links">
-          <h3>Quick Links</h3>
-          <Link to="/">Home</Link>
-          <Link to="/find-consultants">Find Consultants</Link>
-          <Link to="/membership">Membership</Link>
-          <a href="/#about">About Us</a>
-          <Link to="/add-consultant">Add Consultant</Link>
-        </div>
-
-        <div className="footer-links">
-          <h3>Support</h3>
-          <Link to="/login">Login</Link>
-          <Link to="/register">Register</Link>
-          <Link to="/contact">Contact Us</Link>
-          <Link to="/privacy">Privacy Policy</Link>
-          <Link to="/terms">Terms & Conditions</Link>
-          <Link to="/faq">FAQs</Link>
-        </div>
-
-        <div className="footer-map">
-          <h3>Our Location</h3>
-          <p>📍 Nagpur, Maharashtra, India</p>
-
-          <iframe
-            title="TechConsult location in Nagpur"
-            src="https://maps.google.com/maps?q=Nagpur%2C%20Maharashtra%2C%20India&output=embed"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-          ></iframe>
-        </div>
-
-      </div>
-
-      <div className="footer-bottom">
-        <p>© 2026 TechConsult. All rights reserved.</p>
-        <p>Designed for connecting businesses with technical experts.</p>
-      </div>
-    </footer>
   );
 }
 
@@ -886,37 +793,23 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-
-      <Route
-        path="/find-consultants"
-        element={<FindConsultants />}
-      />
-
-      <Route path="/login" element={<Login />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/add-consultant" element={<AddConsultant />} />
+      <Route path="/find-consultants" element={<FindConsultants />} />
+      <Route path="/categories" element={<Categories />} />
+      <Route path="/projects" element={<ProjectListings />} />
+      <Route path="/case-studies" element={<CaseStudies />} />
+      <Route path="/about" element={<AboutUs />} />
       <Route path="/membership" element={<Membership />} />
       <Route path="/contact" element={<ContactUs />} />
       <Route path="/faq" element={<FAQ />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />
-
-      <Route path="/case-studies" element={<CaseStudies />} />
-
-      <Route
-        path="/client-project-posting"
-        element={<ClientProjectPosting />}
-      />
-
-      <Route
-        path="/consultation-booking"
-        element={<ConsultationBooking />}
-      />
-
-      <Route
-        path="/consultant/:id"
-        element={<ConsultantProfile />}
-      />
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/add-consultant" element={<AddConsultant />} />
+      <Route path="/client-project-posting" element={<ClientProjectPosting />} />
+      <Route path="/consultation-booking" element={<ConsultationBooking />} />
+      <Route path="/dashboard" element={<ConsultantDashboard />} />
+      <Route path="/consultant/:id" element={<ConsultantProfile />} />
     </Routes>
   );
 }

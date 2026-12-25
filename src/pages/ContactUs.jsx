@@ -1,6 +1,8 @@
 
 import { Link } from "react-router-dom";
 import { useState } from "react";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import { submitContactMessage } from "../api/consultantsApi";
 import "./ContactUs.css";
 
@@ -43,7 +45,9 @@ function ContactUs() {
   };
 
   return (
-    <div className="contact-page">
+    <>
+      <Navbar />
+      <div className="contact-page">
       <div className="contact-container">
 
         <Link to="/" className="contact-back">
@@ -115,7 +119,9 @@ function ContactUs() {
 
         </div>
       </div>
-    </div>
+      </div>
+      <Footer />
+    </>
   );
 }
 
