@@ -809,6 +809,7 @@ function App() {
       <Route path="/client-project-posting" element={<ClientProjectPosting />} />
       <Route path="/consultation-booking" element={<ConsultationBooking />} />
       <Route path="/dashboard" element={<ConsultantDashboard />} />
+      <Route path="/dashboard/:role" element={<ConsultantDashboard />} />
       <Route path="/consultant/:id" element={<ConsultantProfile />} />
     </Routes>
   );
